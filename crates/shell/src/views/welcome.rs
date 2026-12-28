@@ -31,7 +31,7 @@ pub fn draw(ui: &mut Ui, step: u8) {
                 (g::SHIELD, tr("No account, no tracking, everything stays on this PC"), "100% local native Rust shell with DirectComposition glass"),
                 (g::RESTART, tr("Quit at any time and your taskbar comes back"), "Protected by a lightweight guard process"),
             ] {
-                let mut r = a.cut_top(50.0).inset(0.0, 3.0);
+                let r = a.cut_top(50.0).inset(0.0, 3.0);
                 ui.card(r);
                 let pad = r.inset(14.0, 0.0);
                 let mut ic = pad;

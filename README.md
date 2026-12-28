@@ -1,7 +1,15 @@
 <p align="center"><img src="docs/images/banner.webp" width="100%" alt="The bar over three wallpapers: its glass takes their colours while the pill shows music, a message and the volume"></p>
-<h1 align="center">Smooth</h1>
-<p align="center">A shell for Windows 11: a floating bar of glass islands, and one pill that grows into whatever you need.</p>
-<p align="center"><a href="https://github.com/fursonek/smooth/releases/latest">Download</a> · <a href="https://discord.gg/ypYdthMUR6">Discord</a> · <a href="CHANGELOG.md">What is new</a></p>
+<h1 align="center">Prism</h1>
+<p align="center">A fast, native Rust glass shell for Windows 11 — custom fork of <a href="https://github.com/fursonek/smooth">Smooth</a>, maintained by <a href="https://github.com/arpann-singh">arpann-singh</a>.</p>
+<p align="center"><a href="https://github.com/arpann-singh/prism/releases/latest">Download</a> · <a href="CHANGELOG.md">What is new</a></p>
+
+## What's new in Prism
+- **4-Step Custom Animated Setup Wizard:** Live mini-bar preview, glass/theme/position picker, starter islands, and Windows integration toggles.
+- **New Bar Islands:** **GPU & VRAM** (DXGI monitor), **Dev Ports** (active localhost TCP port watcher with 1-click browser open), **Virtual Desktops** switcher, and **Custom Command** island (`bar.custom_cmd` / `bar.custom_label` in `config.toml`).
+- **Search Power-Ups:** Unit & developer conversions (`100 km to mi`, `72f to c`, `10 kg in lb`, `0xff`, `255 to hex`) and configurable `search.bangs` in `config.toml`.
+- **Quick Window Snapping:** Snap Left / Maximize / Snap Right buttons directly on the active window in `Alt+Tab`.
+- **Visual Controls & Pomodoro:** **Compact bar** mode, **Corner radius** override (`Auto`, `Sharp`, `Soft`, `Round`), and focus cycle counter.
+- **Privacy & Control:** Upstream auto-updater disabled by default.
 
 ![Dark theme: quick settings, home panel and Start above the bar](docs/images/dark.jpg)
 
