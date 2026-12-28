@@ -122,6 +122,15 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
     if let Some((name, url)) = search::shortcut(q) {
         v.push(hit(&format!("{}: {}", name, words[1..].join(" ")), "", IconRef::Glyph(g::GLOBE), tr("Web"), Act::Url(url), 950));
     }
+    if st.cfg.search.antigravity && words.first().is_some_and(|w| w.eq_ignore_ascii_case("agy")) {
+        let filter = words[1..].join(" ").to_ascii_lowercase();
+        for (id, path) in smooth_platform::agents::antigravity_recent() {
+            if filter.is_empty() || id.to_ascii_lowercase().contains(&filter) {
+                let short: String = id.chars().take(12).collect();
+                v.push(hit(&format!("Antigravity: {short}"), &path.clone(), IconRef::Glyph(g::BOLT), "Antigravity", Act::Reveal(path), 945));
+            }
+        }
+    }
     for a in &st.apps {
         if let Some(s) = search::score(q, &a.name) {
             // Something already open or pinned is more likely to be meant.

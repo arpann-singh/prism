@@ -209,6 +209,8 @@ pub struct Bar {
     pub middle_click_closes: bool,
     pub labels: bool,
     pub compact: bool,
+    pub apps_priority: bool,
+    pub two_row_apps: bool,
     pub custom_cmd: String,
     pub custom_label: String,
     pub disk: DiskShows,
@@ -269,6 +271,8 @@ pub struct SearchCfg {
     pub all_apps: bool,
     /// Custom search bangs (`prefix` -> `url with {}`).
     pub bangs: BTreeMap<String, String>,
+    /// Show Antigravity workspaces/conversations in Start (`agy`).
+    pub antigravity: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -282,6 +286,9 @@ pub struct Alerts {
     /// Screenshots wait in the pill for a moment, to be dragged somewhere.
     pub shots: bool,
     pub muted: Vec<String>,
+    pub discord_voice: bool,
+    pub discord_compress: bool,
+    pub antigravity: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -367,6 +374,8 @@ impl Default for Bar {
             middle_click_closes: false,
             labels: true,
             compact: false,
+            apps_priority: true,
+            two_row_apps: false,
             custom_cmd: String::new(),
             custom_label: String::new(),
             disk: DiskShows::Free,
@@ -390,12 +399,23 @@ impl Default for WeatherCfg {
 }
 impl Default for SearchCfg {
     fn default() -> Self {
-        Self { engine: Engine::Google, files: true, recent: true, all_apps: true, bangs: BTreeMap::new() }
+        Self { engine: Engine::Google, files: true, recent: true, all_apps: true, bangs: BTreeMap::new(), antigravity: true }
     }
 }
 impl Default for Alerts {
     fn default() -> Self {
-        Self { do_not_disturb: false, in_pill: true, codes: true, seconds: 6, agents: Agents::Off, shots: true, muted: vec![] }
+        Self {
+            do_not_disturb: false,
+            in_pill: true,
+            codes: true,
+            seconds: 6,
+            agents: Agents::Off,
+            shots: true,
+            muted: vec![],
+            discord_voice: true,
+            discord_compress: true,
+            antigravity: true,
+        }
     }
 }
 impl Default for Games {

@@ -399,6 +399,9 @@ pub fn shot(ui: &mut Ui) {
     // Light over it would only dull the picture.
     s.glow = None;
     let keep = if i.pinned { (g::UNPIN, tr("Unpin")) } else { (g::PIN, tr("Keep")) };
+    if st.cfg.alerts.discord_compress {
+        ui.icon_button(foot.cut_right(36.0).center(34.0, 34.0), g::COPY, "Copy for Discord", Act::StashCopy(i.id));
+    }
     for (glyph, label, act) in [
         (g::DELETE, tr("Delete"), Act::StashDelete(i.id)),
         (keep.0, keep.1, Act::StashPin(i.id)),

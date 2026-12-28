@@ -59,3 +59,48 @@ pub fn link(root: &Path, thread: &str) -> Option<String> {
     let e = smooth_core::search::encode;
     Some(format!("t3code://threads/{}/{}", e(env.trim()), e(thread)))
 }
+
+fn antigravity_brain() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("USERPROFILE")?).join(r".gemini\antigravity\brain"))
+}
+
+pub fn antigravity_recent() -> Vec<(String, String)> {
+    let Some(dir) = antigravity_brain() else { return vec![] };
+    let Ok(rd) = std::fs::read_dir(&dir) else { return vec![] };
+    let mut items: Vec<_> = rd
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') || name == "tempmediaStorage" {
+                return None;
+            }
+            let mod_time = e.metadata().ok()?.modified().ok()?;
+            Some((mod_time, name, e.path().to_string_lossy().into_owned()))
+        })
+        .collect();
+    items.sort_by(|a, b| b.0.cmp(&a.0));
+    items.into_iter().take(8).map(|(_, n, p)| (n, p)).collect()
+}
+
+pub fn antigravity_active() -> Option<String> {
+    let dir = antigravity_brain()?;
+    let rd = std::fs::read_dir(&dir).ok()?;
+    let now = SystemTime::now();
+    let mut best: Option<(SystemTime, String)> = None;
+    for e in rd.flatten() {
+        if !e.file_type().is_ok_and(|t| t.is_dir()) {
+            continue;
+        }
+        let name = e.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.') || name == "tempmediaStorage" {
+            continue;
+        }
+        if let Ok(m) = e.metadata().and_then(|m| m.modified()) {
+            if now.duration_since(m).is_ok_and(|d| d.as_secs() < 60) && best.as_ref().is_none_or(|b| m > b.0) {
+                best = Some((m, name));
+            }
+        }
+    }
+    best.map(|(_, n)| n)
+}

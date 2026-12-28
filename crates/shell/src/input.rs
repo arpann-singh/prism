@@ -618,6 +618,16 @@ impl App {
             }
             return;
         }
+        if matches!(self.screens[n].surface(slot).map(|s| &s.what), Some(What::Island(Island::Apps))) {
+            let max_scroll = self.st.tasks_on(self.screens[n].m.id).len().saturating_sub(1);
+            if delta < 0 {
+                self.st.apps_scroll = (self.st.apps_scroll + 1).min(max_scroll);
+            } else if delta > 0 {
+                self.st.apps_scroll = self.st.apps_scroll.saturating_sub(1);
+            }
+            self.dirty |= topic::APPS;
+            return;
+        }
         let _ = self.screens[n].with(&self.st, self.motion, slot, |cx, s| {
             let what = s.what.clone();
             s.page.scroll(cx, &what, -delta as f32 / 120.0 * NOTCH)

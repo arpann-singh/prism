@@ -279,6 +279,8 @@ fn rows(l: &mut List, p: Page) {
                 l.pick(tr("On the disk island"), "", picks!(cfg.bar.disk, bar.disk; tr("Free space") => DiskShows::Free, tr("Activity") => DiskShows::Activity));
             }
             l.section(tr("Apps"));
+            l.toggle("Protect pinned apps", "Keep all pinned apps visible when other widgets are enabled", cfg.bar.apps_priority, |c| c.bar.apps_priority ^= true);
+            l.toggle("Two-row pinned apps", "Stack pinned apps in 2 compact rows inside the bar", cfg.bar.two_row_apps, |c| c.bar.two_row_apps ^= true);
             l.toggle(tr("Middle-click to close an app"), tr("Closes all its windows instead of opening a new one"), cfg.bar.middle_click_closes, |c| c.bar.middle_click_closes ^= true);
             if let Some(q) = l.row(tr("App icon size"), "", 250.0) {
                 let size = cfg.bar.icon_size;
@@ -317,6 +319,7 @@ fn rows(l: &mut List, p: Page) {
             l.section(tr("Start"));
             l.toggle(tr("Show recent files"), "", cfg.search.recent, |c| c.search.recent ^= true);
             l.toggle(tr("Show all apps"), tr("Without them only the pinned ones; search still finds everything"), cfg.search.all_apps, |c| c.search.all_apps ^= true);
+            l.toggle("Antigravity in Start", "Type agy or search recent Antigravity workspaces", cfg.search.antigravity, |c| c.search.antigravity ^= true);
             l.note("Unit & hex conversions (e.g. 100 km to mi, 72f to c, 0xff) and custom search.bangs in config.toml are active.");
             l.section(tr("Good to know"));
             l.note(tr("Type a sum to calculate it, “timer 10” to start a timer, “yt”, “gh”, “wiki” or “maps” and a few words to search there."));
@@ -328,6 +331,11 @@ fn rows(l: &mut List, p: Page) {
             l.pick(tr("For how long"), "", picks!(cfg.alerts.seconds, alerts.seconds; tr("4 s") => 4, tr("6 s") => 6, tr("10 s") => 10, tr("20 s") => 20));
             l.toggle(tr("Offer login codes"), tr("A code from a message is one click from the clipboard"), cfg.alerts.codes, |c| c.alerts.codes ^= true);
             l.toggle(tr("Screenshots"), tr("They wait in the pill for a moment, to be dragged where you need them"), cfg.alerts.shots, |c| c.alerts.shots ^= true);
+            l.section("Discord");
+            l.toggle("Discord voice pill", "Show mic indicator and quick mute in the pill during voice calls", cfg.alerts.discord_voice, |c| c.alerts.discord_voice ^= true);
+            l.toggle("Discord screenshot helper", "Quick copy & resize for screenshots", cfg.alerts.discord_compress, |c| c.alerts.discord_compress ^= true);
+            l.section("Antigravity");
+            l.toggle("Antigravity agent in pill", "Show active Antigravity agent status in the pill", cfg.alerts.antigravity, |c| c.alerts.antigravity ^= true);
             l.section("T3 Code");
             l.pick(
                 tr("Agents"),

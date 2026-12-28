@@ -136,6 +136,8 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
                 [a] => (format!("{}: {}", a.title, doing(a.phase)), Act::Agent(a.id.clone())),
                 _ => ("T3 Code".into(), st.t3().map_or(Act::Toggle(What::Home), |a| Act::App(a.id.clone()))),
             },
+            Pill::DiscordVoice => ("Discord Voice".into(), Act::Toggle(What::Quick(Quick::Main))),
+            Pill::Antigravity => ("Antigravity: Active".into(), Act::Toggle(What::Start)),
             Pill::Shot => (tr("Screenshot").into(), Act::Open(What::Shot)),
             Pill::Code => (format!("{}: {}", tr("Copy"), st.code.as_ref()?.digits), Act::CopyCode),
             Pill::Media => (st.track.as_ref().map(|t| format!("{} – {}", t.title, t.artist))?, Act::Toggle(What::Home)),
@@ -517,9 +519,60 @@ pub fn level_color(c: &Palette, level: u8) -> Color {
     }
 }
 
+pub fn slot_width(st: &State) -> f32 {
+    if st.cfg.bar.two_row_apps {
+        (st.cfg.bar.icon_size * 0.72 + 8.0).clamp(24.0, 34.0)
+    } else if st.cfg.bar.compact {
+        (st.cfg.bar.icon_size + 10.0).clamp(28.0, 38.0)
+    } else {
+        (st.cfg.bar.icon_size + 14.0).clamp(32.0, SLOT)
+    }
+}
+
+fn draw_app_tile(ui: &mut Ui, st: &State, c: Palette, t: &smooth_core::tasks::Task, r: Rect, icon_sz: f32, two_row: bool) {
+    let name = st.app_name(&t.id);
+    let on = t.windows.contains(&st.active);
+    let alert = st.alert(t);
+    let open = if t.windows.is_empty() { String::new() } else { format!(", {}", plural(t.windows.len() as u64, "window", "windows")) };
+    let s = ui.spot(r.inset(1.0, 1.0), &format!("{name}{open}"), if two_row { 6.0 } else { 11.0 }, Act::App(t.id.clone()));
+    s.alt = Act::Open(What::Menu(Menu::App(t.id.clone())));
+    s.tip = Some(name.clone());
+    s.drag = Some(t.id.clone());
+    s.pic = s.drag.clone();
+    let icon = rect(r.cx() - icon_sz / 2.0, r.cy() - icon_sz / 2.0 - if two_row { 0.0 } else { 1.0 }, icon_sz, icon_sz);
+    let key = st.cfg.bar.icons.get(&t.id).unwrap_or(&t.id);
+    let draw = match ui.st.icon(key) {
+        Some(b) => Drawn::Icon(b, 1.0),
+        None => Drawn::Letter(name),
+    };
+    ui.out.sprites.push(Sprite { key: t.id.clone(), r: icon, draw, magnify: !two_row });
+    if !t.windows.is_empty() {
+        let w = if two_row {
+            4.0
+        } else if on {
+            16.0
+        } else if t.windows.len() > 1 {
+            9.0
+        } else {
+            4.0
+        };
+        let col = if alert {
+            c.warn
+        } else if on {
+            c.accent
+        } else {
+            c.faint
+        };
+        let dot_y = if two_row { r.bottom() - 3.0 } else { r.bottom() - 6.0 };
+        ui.out.sprites.push(Sprite { key: format!("dot:{}", t.id), r: rect(r.cx() - w / 2.0, dot_y, w, 2.8), draw: Drawn::Dot(col), magnify: false });
+    }
+}
+
 fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
     let c = f.c;
     let icon = st.cfg.bar.icon_size;
+    let slot_w = slot_width(st);
+    let two_row = st.cfg.bar.two_row_apps;
     f.gap(5.0);
     f.add(SLOT, |ui, r| {
         let a = r.center(36.0, 32.0);
@@ -530,46 +583,27 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
     });
     let tasks = st.tasks_on(ctx.monitor);
     let n = tasks.len().min(ctx.apps);
-    for t in &tasks[..n] {
-        f.add(SLOT, |ui, r| {
-            let name = st.app_name(&t.id);
-            let on = t.windows.contains(&st.active);
-            let alert = st.alert(t);
-            let open = if t.windows.is_empty() { String::new() } else { format!(", {}", plural(t.windows.len() as u64, "window", "windows")) };
-            let s = ui.spot(r.center(38.0, 34.0), &format!("{name}{open}"), 11.0, Act::App(t.id.clone()));
-            s.alt = Act::Open(What::Menu(Menu::App(t.id.clone())));
-            s.tip = Some(name.clone());
-            s.drag = Some(t.id.clone());
-            s.pic = s.drag.clone();
-            let icon = rect(r.cx() - icon / 2.0, r.cy() - icon / 2.0 - 1.0, icon, icon);
-            let key = st.cfg.bar.icons.get(&t.id).unwrap_or(&t.id);
-            let draw = match ui.st.icon(key) {
-                Some(b) => Drawn::Icon(b, 1.0),
-                None => Drawn::Letter(name),
-            };
-            ui.out.sprites.push(Sprite { key: t.id.clone(), r: icon, draw, magnify: true });
-            if !t.windows.is_empty() {
-                let w = if on {
-                    16.0
-                } else if t.windows.len() > 1 {
-                    9.0
-                } else {
-                    4.0
-                };
-                let col = if alert {
-                    c.warn
-                } else if on {
-                    c.accent
-                } else {
-                    c.faint
-                };
-                ui.out.sprites.push(Sprite { key: format!("dot:{}", t.id), r: rect(r.cx() - w / 2.0, r.bottom() - 6.0, w, 3.4), draw: Drawn::Dot(col), magnify: false });
-            }
-        });
+    let start = st.apps_scroll.min(tasks.len().saturating_sub(n));
+    let visible = &tasks[start..start + n];
+    if two_row {
+        let small = (icon * 0.68).clamp(14.0, 18.0);
+        for pair in visible.chunks(2) {
+            f.add(slot_w, |ui, r| {
+                let half = r.h / 2.0;
+                draw_app_tile(ui, st, c, &pair[0], rect(r.x, r.y, r.w, half), small, true);
+                if let Some(second) = pair.get(1) {
+                    draw_app_tile(ui, st, c, second, rect(r.x, r.y + half, r.w, half), small, true);
+                }
+            });
+        }
+    } else {
+        for t in visible {
+            f.add(slot_w, |ui, r| draw_app_tile(ui, st, c, t, r.center(slot_w - 2.0, r.h - 4.0), icon, false));
+        }
     }
     if n < tasks.len() {
         f.add(SLOT, |ui, r| {
-            let alert = tasks[n..].iter().any(|t| st.alert(t));
+            let alert = tasks.iter().enumerate().any(|(idx, t)| (idx < start || idx >= start + n) && st.alert(t));
             ui.p.icon(g::MORE, r, 16.0, if alert { c.warn } else { c.dim });
             ui.spot(r.center(36.0, 32.0), tr("More apps"), 11.0, Act::Toggle(What::Widget(Island::Apps)));
         });
@@ -622,6 +656,20 @@ fn pill(f: &mut Flow, st: &State) {
             f.gap(9.0);
             f.text(&greeting(st), 13.5, 600, c.text);
             f.gap(20.0);
+        }
+        Pill::DiscordVoice => {
+            f.gap(12.0);
+            f.add(24.0, |ui, r| ui.p.icon(g::MIC, r, 15.0, c.good));
+            f.gap(6.0);
+            f.text("Discord Voice", 13.0, 600, c.text);
+            f.gap(16.0);
+        }
+        Pill::Antigravity => {
+            f.gap(12.0);
+            f.add(24.0, |ui, r| ui.p.icon(g::BOLT, r, 15.0, c.accent));
+            f.gap(6.0);
+            f.text("Antigravity: Active", 13.0, 600, c.text);
+            f.gap(16.0);
         }
         Pill::Agents => {
             let list = st.busy_agents();

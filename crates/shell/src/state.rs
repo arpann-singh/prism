@@ -334,6 +334,8 @@ pub struct Shot {
 pub enum Pill {
     /// Agents that wait or work, when there is nothing else to tell.
     Agents,
+    Antigravity,
+    DiscordVoice,
     Volume,
     Toast,
     Shot,
@@ -437,6 +439,8 @@ pub struct State {
     pub ports: Vec<(u16, String)>,
     pub custom_out: String,
     pub pomo_cycles: u32,
+    pub apps_scroll: usize,
+    pub agy_active: Option<String>,
 }
 
 impl State {
@@ -520,6 +524,8 @@ impl State {
             ports: vec![],
             custom_out: String::new(),
             pomo_cycles: 0,
+            apps_scroll: 0,
+            agy_active: None,
         }
     }
     pub fn today(&self) -> Date {
@@ -612,17 +618,24 @@ impl State {
             Pill::Code
         } else if self.timer.is_some() {
             Pill::Timer
+        } else if self.discord_in_voice() {
+            Pill::DiscordVoice
         } else if self.track.as_ref().is_some_and(|t| t.playing) {
             Pill::Media
         } else if let Some((start, title)) = self.next_event() {
             Pill::Next(start, title.into())
         } else if !self.busy_agents().is_empty() {
             Pill::Agents
+        } else if self.cfg.alerts.antigravity && self.agy_active.is_some() {
+            Pill::Antigravity
         } else if self.track.is_some() {
             Pill::Media
         } else {
             Pill::Idle
         }
+    }
+    pub fn discord_in_voice(&self) -> bool {
+        self.cfg.alerts.discord_voice && self.in_use.microphone.iter().any(|p| p.to_ascii_lowercase().contains("discord"))
     }
     /// T3 Code, if it is installed.
     pub fn t3(&self) -> Option<&os::apps::App> {

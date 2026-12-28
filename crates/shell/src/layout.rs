@@ -22,12 +22,21 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     // Keep the user's position in the order even when all favourite apps are closed.
     items.retain(|i| i.kind != Island::Tray || i.w > 0.0);
     // The apps take what the others leave.
-    let n = st.tasks_on(ctx.monitor).len();
+    let tasks = st.tasks_on(ctx.monitor);
+    let n = tasks.len();
+    let slot_w = bar::slot_width(st);
+    let target = if st.cfg.bar.apps_priority {
+        tasks.iter().filter(|t| t.pinned).count().max(n.min(4))
+    } else {
+        n.min(4)
+    };
+    let two_row = st.cfg.bar.two_row_apps;
     loop {
         let others: f32 = items.iter().filter(|i| i.kind != Island::Apps).map(|i| i.w + GAP).sum();
         let (least, room) = (10.0 + bar::SLOT, ctx.w - MARGIN * 2.0 - others);
-        ctx.apps = fit_apps(n, bar::SLOT, least, room);
-        if ctx.apps >= n.min(4) && room >= least {
+        let cols_fit = fit_apps(if two_row { n.div_ceil(2) } else { n }, slot_w, least, room);
+        ctx.apps = if two_row { (cols_fit * 2).min(n) } else { cols_fit };
+        if ctx.apps >= target && room >= least {
             break;
         }
         // Too tight: apps matter more than the widgets, and those furthest from the pill go first.

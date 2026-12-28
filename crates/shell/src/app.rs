@@ -493,7 +493,7 @@ impl App {
             _ => None,
         };
         let measured = |i: &Island| matches!(i, Island::Memory | Island::Cpu | Island::Gpu | Island::Disk | Island::Network | Island::Ports | Island::Custom);
-        let stats = widget.is_some_and(|i| measured(&i)) || bar && self.st.cfg.bar.order.iter().any(measured);
+        let stats = self.st.cfg.alerts.antigravity || widget.is_some_and(|i| measured(&i)) || bar && self.st.cfg.bar.order.iter().any(measured);
         if stats && !self.waiting(Tick::Stats) {
             // Real numbers as soon as possible: the processor's load needs two looks.
             self.after(
@@ -577,8 +577,9 @@ impl App {
                 let _ = self.to.stats.send(ask);
                 let ports = widget == Some(Island::Ports) || (bar && self.st.cfg.bar.order.contains(&Island::Ports));
                 let custom = bar && self.st.cfg.bar.order.contains(&Island::Custom);
-                if ports || custom {
-                    jobs::extra_stats(&self.link, ports, if custom { self.st.cfg.bar.custom_cmd.clone() } else { String::new() });
+                let agy = self.st.cfg.alerts.antigravity;
+                if ports || custom || agy {
+                    jobs::extra_stats(&self.link, ports, if custom { self.st.cfg.bar.custom_cmd.clone() } else { String::new() }, agy);
                 }
             }
             Tick::Pill => {
@@ -1021,10 +1022,11 @@ impl App {
                 }
                 self.dirty |= topic::STATS;
             }
-            Msg::ExtraStats(ports, custom) => {
+            Msg::ExtraStats(ports, custom, agy) => {
                 st.ports = ports;
                 st.custom_out = custom;
-                self.dirty |= topic::STATS;
+                st.agy_active = agy;
+                self.dirty |= topic::STATS | topic::PILL;
             }
             Msg::Copied(c) => self.copied(c),
             Msg::Dragged => self.drag_on(),
