@@ -20,6 +20,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
     let max = ctx.h - 90.0;
     match w {
         What::Weather => (400.0, 376.0),
+        What::DiscordCall => (316.0, 260.0),
         What::Windows(id) => {
             let n = st.windows_on(id, ctx.monitor).len().max(1);
             let cols = n.min(4) as f32;
@@ -60,6 +61,7 @@ pub fn draw(ui: &mut Ui, w: &What) {
     let mut a = ui.p.area().inset(PAD, PAD);
     let i = match w {
         What::Weather => return weather(ui, a),
+        What::DiscordCall => return discord_call(ui, a),
         What::Windows(id) => return app_windows(ui, id),
         What::Carried(h) => {
             if let Some(w) = st.wins.iter().find(|w| w.hwnd == *h) {
@@ -220,6 +222,24 @@ fn top(ui: &mut Ui, mut a: Rect, memory: bool) {
         ui.right(&if memory { bytes(p.memory) } else { share(p.cpu) }, r.cut_right(74.0), 12.5, 600, c.text);
         ui.text(&st.app_name(&p.exe), r, 13.0, 400, c.text);
     }
+}
+
+fn discord_call(ui: &mut Ui, mut a: Rect) {
+    let (st, c) = (ui.st, ui.c);
+    title(ui, &mut a, "Discord Call", if st.discord_in_voice() { "Live" } else { "Standby" });
+    let mut foot = a.cut_bottom(38.0);
+    a.cut_bottom(10.0);
+    ui.p.fill(a, 14.0, c.card);
+    if let Some(hwnd) = st.discord_hwnd() {
+        ui.out.thumbs.push((hwnd, a.inset(3.0, 3.0)));
+        ui.spot(a, "Focus Discord", 14.0, Act::DiscordFocus);
+    } else {
+        ui.center("Discord window not open", a, 12.5, 400, c.dim);
+    }
+    let cols = foot.columns(3, 8.0);
+    ui.button(cols[0], Some(g::MUTE), "Mute", Kind::Normal, Act::DiscordMute).tip = Some(st.cfg.alerts.discord_mute_key.clone());
+    ui.button(cols[1], Some(g::HEADPHONES), "Deafen", Kind::Normal, Act::DiscordDeafen).tip = Some(st.cfg.alerts.discord_deafen_key.clone());
+    ui.button(cols[2], Some(g::CAMERA), "Video", Kind::Normal, Act::DiscordVideo).tip = Some(st.cfg.alerts.discord_video_key.clone());
 }
 
 fn weather(ui: &mut Ui, mut a: Rect) {

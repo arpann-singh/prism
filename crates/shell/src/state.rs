@@ -37,6 +37,7 @@ pub enum What {
     Quick(Quick),
     Widget(Island),
     Weather,
+    DiscordCall,
     /// The windows of one app.
     Windows(String),
     /// One of them, taken from there by the pointer.
@@ -111,6 +112,7 @@ pub enum Field {
     DiscordWebhook,
     DiscordMuteKey,
     DiscordDeafenKey,
+    DiscordVideoKey,
     Calendar,
     /// A file or address with limits.
     Limits,
@@ -235,6 +237,7 @@ pub enum Act {
     ColorPicker,
     DiscordMute,
     DiscordDeafen,
+    DiscordVideo,
     DiscordFocus,
     DiscordSend(u64),
     Quit,
@@ -646,6 +649,15 @@ impl State {
     }
     pub fn discord_unread(&self) -> usize {
         self.notes.iter().filter(|n| n.app.to_ascii_lowercase().contains("discord") || n.aumid.to_ascii_lowercase().contains("discord")).count()
+    }
+    pub fn discord_hwnd(&self) -> Option<isize> {
+        self.wins
+            .iter()
+            .find(|w| {
+                let id = self.owner.get(&w.hwnd).map(|s| s.as_str()).unwrap_or("");
+                self.app_name(id).to_ascii_lowercase().contains("discord") || w.title.to_ascii_lowercase().contains("discord")
+            })
+            .map(|w| w.hwnd)
     }
     /// T3 Code, if it is installed.
     pub fn t3(&self) -> Option<&os::apps::App> {

@@ -1755,6 +1755,7 @@ impl App {
             (Field::DiscordWebhook, &c.feeds.discord_webhook),
             (Field::DiscordMuteKey, &c.alerts.discord_mute_key),
             (Field::DiscordDeafenKey, &c.alerts.discord_deafen_key),
+            (Field::DiscordVideoKey, &c.alerts.discord_video_key),
         ] {
                     self.st.drafts.insert(f, TextBox::new(t));
                 }

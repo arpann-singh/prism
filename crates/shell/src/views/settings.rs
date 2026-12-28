@@ -342,6 +342,7 @@ fn rows(l: &mut List, p: Page) {
             l.toggle("Discord screenshot helper", "Quick copy & resize for screenshots", cfg.alerts.discord_compress, |c| c.alerts.discord_compress ^= true);
             l.field("Discord mute keybind", "Shortcut sent by the pill Mute button", Field::DiscordMuteKey, "Ctrl+Shift+M");
             l.field("Discord deafen keybind", "Shortcut sent by the pill Deafen button", Field::DiscordDeafenKey, "Ctrl+Shift+D");
+            l.field("Discord video keybind", "Shortcut sent by the pill Video button", Field::DiscordVideoKey, "Ctrl+Shift+V");
             l.section("Antigravity");
             l.toggle("Antigravity agent in pill", "Show active Antigravity agent status in the pill", cfg.alerts.antigravity, |c| c.alerts.antigravity ^= true);
             l.section("T3 Code");

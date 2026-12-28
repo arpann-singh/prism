@@ -416,6 +416,7 @@ impl App {
             }
             Act::DiscordMute => wins::send_combo(&self.st.cfg.alerts.discord_mute_key),
             Act::DiscordDeafen => wins::send_combo(&self.st.cfg.alerts.discord_deafen_key),
+            Act::DiscordVideo => wins::send_combo(&self.st.cfg.alerts.discord_video_key),
             Act::DiscordFocus => {
                 if let Some(w) = self.st.wins.iter().find(|w| {
                     let id = self.st.owner.get(&w.hwnd).map(|s| s.as_str()).unwrap_or("");
@@ -643,7 +644,7 @@ impl App {
                     self.say(tr("There is no such file"), &from);
                 }
             }
-            Field::Name | Field::Font | Field::Github | Field::DiscordWebhook | Field::DiscordMuteKey | Field::DiscordDeafenKey => self.set_field(None),
+            Field::Name | Field::Font | Field::Github | Field::DiscordWebhook | Field::DiscordMuteKey | Field::DiscordDeafenKey | Field::DiscordVideoKey => self.set_field(None),
         }
     }
     /// Fields that hold a setting take effect when they are left.
@@ -661,6 +662,7 @@ impl App {
             Field::DiscordWebhook => self.set(|c| c.feeds.discord_webhook = t),
             Field::DiscordMuteKey => self.set(|c| c.alerts.discord_mute_key = t),
             Field::DiscordDeafenKey => self.set(|c| c.alerts.discord_deafen_key = t),
+            Field::DiscordVideoKey => self.set(|c| c.alerts.discord_video_key = t),
             _ => {}
         }
     }
