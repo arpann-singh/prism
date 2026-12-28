@@ -136,7 +136,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
                 [a] => (format!("{}: {}", a.title, doing(a.phase)), Act::Agent(a.id.clone())),
                 _ => ("T3 Code".into(), st.t3().map_or(Act::Toggle(What::Home), |a| Act::App(a.id.clone()))),
             },
-            Pill::DiscordVoice => ("Discord Voice".into(), Act::Toggle(What::Quick(Quick::Main))),
+            Pill::DiscordVoice => ("Discord Voice".into(), Act::DiscordFocus),
             Pill::Antigravity => ("Antigravity: Active".into(), Act::Toggle(What::Start)),
             Pill::Shot => (tr("Screenshot").into(), Act::Open(What::Shot)),
             Pill::Code => (format!("{}: {}", tr("Copy"), st.code.as_ref()?.digits), Act::CopyCode),
@@ -662,7 +662,10 @@ fn pill(f: &mut Flow, st: &State) {
             f.add(24.0, |ui, r| ui.p.icon(g::MIC, r, 15.0, c.good));
             f.gap(6.0);
             f.text("Discord Voice", 13.0, 600, c.text);
-            f.gap(16.0);
+            f.gap(8.0);
+            f.add(28.0, |ui, r| { ui.icon_button(r.center(26.0, 26.0), g::MUTE, "Mute mic", Act::DiscordMute); });
+            f.add(28.0, |ui, r| { ui.icon_button(r.center(26.0, 26.0), g::HEADPHONES, "Deafen", Act::DiscordDeafen); });
+            f.gap(10.0);
         }
         Pill::Antigravity => {
             f.gap(12.0);

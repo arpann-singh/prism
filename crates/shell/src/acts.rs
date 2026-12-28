@@ -414,6 +414,38 @@ impl App {
                 self.close(false);
                 crate::pick::colour(&self.link);
             }
+            Act::DiscordMute => wins::send_combo(&self.st.cfg.alerts.discord_mute_key),
+            Act::DiscordDeafen => wins::send_combo(&self.st.cfg.alerts.discord_deafen_key),
+            Act::DiscordFocus => {
+                if let Some(w) = self.st.wins.iter().find(|w| {
+                    let id = self.st.owner.get(&w.hwnd).map(|s| s.as_str()).unwrap_or("");
+                    self.st.app_name(id).to_ascii_lowercase().contains("discord") || w.title.to_ascii_lowercase().contains("discord")
+                }) {
+                    wins::activate(w.hwnd);
+                } else if let Some(a) = self.st.apps.iter().find(|a| a.name.to_ascii_lowercase().contains("discord")) {
+                    let id = a.id.clone();
+                    self.launch(id, false);
+                }
+            }
+            Act::DiscordSend(id) => {
+                let url = self.st.cfg.feeds.discord_webhook.trim().to_string();
+                if url.is_empty() {
+                    self.say("Set Discord webhook in Settings → Feeds", "");
+                    return;
+                }
+                if let Some(item) = self.st.stash.get(id) {
+                    let text = match &item.kind {
+                        smooth_core::stash::StashKind::Text(t) => t.clone(),
+                        smooth_core::stash::StashKind::Code { code, .. } => code.clone(),
+                        _ => format!("Shared from Prism: {}", item.face().unwrap_or("file")),
+                    };
+                    let body = serde_json::json!({ "content": text }).to_string();
+                    util::thread("discord_webhook", move || {
+                        let _ = smooth_platform::web::post_json(&url, &body);
+                    });
+                    self.say("Sent to Discord", "");
+                }
+            }
             Act::Quit => self.quit(),
             Act::RestartExplorer => util::thread("explorer", || {
                 let mut pids: Vec<u32> = taskbar::explorer_bars().into_iter().map(wins::pid).collect();
@@ -611,7 +643,7 @@ impl App {
                     self.say(tr("There is no such file"), &from);
                 }
             }
-            Field::Name | Field::Font | Field::Github => self.set_field(None),
+            Field::Name | Field::Font | Field::Github | Field::DiscordWebhook | Field::DiscordMuteKey | Field::DiscordDeafenKey => self.set_field(None),
         }
     }
     /// Fields that hold a setting take effect when they are left.
@@ -626,6 +658,9 @@ impl App {
                 let name = t.trim_end_matches('/').rsplit(['/', '@']).next().unwrap_or("").to_string();
                 self.set(|c| c.feeds.github = name)
             }
+            Field::DiscordWebhook => self.set(|c| c.feeds.discord_webhook = t),
+            Field::DiscordMuteKey => self.set(|c| c.alerts.discord_mute_key = t),
+            Field::DiscordDeafenKey => self.set(|c| c.alerts.discord_deafen_key = t),
             _ => {}
         }
     }

@@ -391,6 +391,56 @@ pub fn switch_desktop(dir: i8) {
         let _ = SendInput(&seq, size_of::<INPUT>() as i32);
     }
 }
+/// Send a keyboard shortcut like `"Ctrl+Shift+M"`.
+pub fn send_combo(combo: &str) {
+    let mut mods = Vec::new();
+    let mut main = None;
+    for part in combo.split('+').map(str::trim).filter(|s| !s.is_empty()) {
+        match part.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" => mods.push(VK_LCONTROL),
+            "shift" => mods.push(VK_LSHIFT),
+            "alt" => mods.push(VK_LMENU),
+            "win" | "super" => mods.push(VK_LWIN),
+            s if s.len() == 1 => {
+                let b = s.as_bytes()[0].to_ascii_uppercase();
+                if b.is_ascii_alphanumeric() {
+                    main = Some(VIRTUAL_KEY(b as u16));
+                }
+            }
+            s if s.starts_with('f') => {
+                if let Ok(n) = s[1..].parse::<u16>() {
+                    if (1..=12).contains(&n) {
+                        main = Some(VIRTUAL_KEY(VK_F1.0 + n - 1));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let Some(vk) = main else { return };
+    let key = |k: VIRTUAL_KEY, up: bool| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: k,
+                dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) },
+                ..Default::default()
+            },
+        },
+    };
+    let mut seq = Vec::with_capacity(mods.len() * 2 + 2);
+    for &m in &mods {
+        seq.push(key(m, false));
+    }
+    seq.push(key(vk, false));
+    seq.push(key(vk, true));
+    for &m in mods.iter().rev() {
+        seq.push(key(m, true));
+    }
+    unsafe {
+        let _ = SendInput(&seq, size_of::<INPUT>() as i32);
+    }
+}
 /// The process that draws the desktop.
 pub fn is_shell(pid: u32) -> bool {
     let mut p = 0;

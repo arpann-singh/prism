@@ -280,6 +280,9 @@ fn closer(ui: &mut Ui, i: &StashItem, a: Rect) {
         StashKind::Text(_) => more.extend(i.link().map(|l| (g::GLOBE, tr("Open link"), Act::Url(l.into())))),
         StashKind::Code { .. } => {}
     }
+    if !st.cfg.feeds.discord_webhook.is_empty() && matches!(i.kind, StashKind::Text(_) | StashKind::Code { .. }) {
+        more.push((g::LINK, "Send to Discord", Act::DiscordSend(i.id)));
+    }
     more.push(if i.pinned { (g::UNPIN, tr("Unpin"), Act::StashPin(i.id)) } else { (g::PIN, tr("Keep"), Act::StashPin(i.id)) });
     more.push((g::DELETE, tr("Delete"), Act::StashDelete(i.id)));
     for (glyph, label, act) in more.into_iter().rev() {

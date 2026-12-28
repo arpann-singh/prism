@@ -108,6 +108,9 @@ pub enum Field {
     WifiPassword,
     Town,
     Github,
+    DiscordWebhook,
+    DiscordMuteKey,
+    DiscordDeafenKey,
     Calendar,
     /// A file or address with limits.
     Limits,
@@ -230,6 +233,10 @@ pub enum Act {
     Claude(Claude),
     Update,
     ColorPicker,
+    DiscordMute,
+    DiscordDeafen,
+    DiscordFocus,
+    DiscordSend(u64),
     Quit,
     RestartExplorer,
 }
@@ -637,6 +644,9 @@ impl State {
     pub fn discord_in_voice(&self) -> bool {
         self.cfg.alerts.discord_voice && self.in_use.microphone.iter().any(|p| p.to_ascii_lowercase().contains("discord"))
     }
+    pub fn discord_unread(&self) -> usize {
+        self.notes.iter().filter(|n| n.app.to_ascii_lowercase().contains("discord") || n.aumid.to_ascii_lowercase().contains("discord")).count()
+    }
     /// T3 Code, if it is installed.
     pub fn t3(&self) -> Option<&os::apps::App> {
         self.apps.iter().find(|a| a.name.starts_with("T3 Code"))
@@ -653,7 +663,9 @@ impl State {
     }
     /// Does a program want the user?
     pub fn alert(&self, t: &Task) -> bool {
-        t.windows.iter().any(|w| self.attention.contains(w)) || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())
+        t.windows.iter().any(|w| self.attention.contains(w))
+            || !t.windows.is_empty() && self.t3().is_some_and(|a| a.id == t.id) && self.agents.iter().flatten().any(|a| a.phase.waits())
+            || self.cfg.alerts.discord_badge && self.discord_unread() > 0 && self.app_name(&t.id).to_ascii_lowercase().contains("discord")
     }
     /// The first event starting within the hour, own ones included.
     fn next_event(&self) -> Option<(i64, &str)> {

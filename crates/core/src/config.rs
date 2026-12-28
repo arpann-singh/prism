@@ -57,6 +57,7 @@ choice!(Clock { Auto, H24, H12 });
 choice!(Units { Celsius, Fahrenheit });
 choice!(Size { Normal, Small, Large, Larger });
 choice!(Engine { Google, DuckDuckGo, Bing, Brave });
+choice!(DiscordFilter { All, Mentions, Quiet });
 
 impl Size {
     pub fn factor(self) -> f32 {
@@ -288,6 +289,10 @@ pub struct Alerts {
     pub muted: Vec<String>,
     pub discord_voice: bool,
     pub discord_compress: bool,
+    pub discord_filter: DiscordFilter,
+    pub discord_badge: bool,
+    pub discord_mute_key: String,
+    pub discord_deafen_key: String,
     pub antigravity: bool,
 }
 
@@ -304,6 +309,7 @@ pub struct Feeds {
     pub github: String,
     pub calendars: Vec<String>,
     pub clipboard: bool,
+    pub discord_webhook: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -415,6 +421,10 @@ impl Default for Alerts {
             muted: vec![],
             discord_voice: true,
             discord_compress: true,
+            discord_filter: DiscordFilter::All,
+            discord_badge: true,
+            discord_mute_key: "Ctrl+Shift+M".into(),
+            discord_deafen_key: "Ctrl+Shift+D".into(),
             antigravity: true,
         }
     }
@@ -426,7 +436,7 @@ impl Default for Games {
 }
 impl Default for Feeds {
     fn default() -> Self {
-        Self { github: String::new(), calendars: vec![], clipboard: true }
+        Self { github: String::new(), calendars: vec![], clipboard: true, discord_webhook: String::new() }
     }
 }
 

@@ -1748,7 +1748,14 @@ impl App {
             }
             What::Settings(_) => {
                 let c = &self.st.cfg;
-                for (f, t) in [(Field::Name, &c.general.name), (Field::Font, &c.look.font), (Field::Github, &c.feeds.github)] {
+                for (f, t) in [
+            (Field::Name, &c.general.name),
+            (Field::Font, &c.look.font),
+            (Field::Github, &c.feeds.github),
+            (Field::DiscordWebhook, &c.feeds.discord_webhook),
+            (Field::DiscordMuteKey, &c.alerts.discord_mute_key),
+            (Field::DiscordDeafenKey, &c.alerts.discord_deafen_key),
+        ] {
                     self.st.drafts.insert(f, TextBox::new(t));
                 }
                 self.st.autostart = crate::install::autostart();
@@ -1874,7 +1881,14 @@ impl App {
                 return;
             }
         }
-        if self.st.cfg.alerts.in_pill && !self.quiet() {
+        let is_discord = n.app.to_ascii_lowercase().contains("discord") || n.aumid.to_ascii_lowercase().contains("discord");
+        let allow_discord = !is_discord
+            || match self.st.cfg.alerts.discord_filter {
+                smooth_core::config::DiscordFilter::All => true,
+                smooth_core::config::DiscordFilter::Mentions => n.title.contains('@') || n.body.contains('@') || !n.title.contains('#'),
+                smooth_core::config::DiscordFilter::Quiet => false,
+            };
+        if self.st.cfg.alerts.in_pill && !self.quiet() && allow_discord {
             self.st.toast = Some(Toast { note: n, until: Instant::now() + secs, to: To::Sender });
             self.dirty |= topic::NOTES;
         }

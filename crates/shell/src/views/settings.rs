@@ -333,7 +333,15 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Screenshots"), tr("They wait in the pill for a moment, to be dragged where you need them"), cfg.alerts.shots, |c| c.alerts.shots ^= true);
             l.section("Discord");
             l.toggle("Discord voice pill", "Show mic indicator and quick mute in the pill during voice calls", cfg.alerts.discord_voice, |c| c.alerts.discord_voice ^= true);
+            l.pick(
+                "Discord chat alerts",
+                "Filter which Discord notifications pop up in the pill",
+                picks!(cfg.alerts.discord_filter, alerts.discord_filter; "All" => DiscordFilter::All, "DMs & mentions" => DiscordFilter::Mentions, "Quiet" => DiscordFilter::Quiet),
+            );
+            l.toggle("Discord unread badge", "Highlight Discord on the bar when notifications arrive", cfg.alerts.discord_badge, |c| c.alerts.discord_badge ^= true);
             l.toggle("Discord screenshot helper", "Quick copy & resize for screenshots", cfg.alerts.discord_compress, |c| c.alerts.discord_compress ^= true);
+            l.field("Discord mute keybind", "Shortcut sent by the pill Mute button", Field::DiscordMuteKey, "Ctrl+Shift+M");
+            l.field("Discord deafen keybind", "Shortcut sent by the pill Deafen button", Field::DiscordDeafenKey, "Ctrl+Shift+D");
             l.section("Antigravity");
             l.toggle("Antigravity agent in pill", "Show active Antigravity agent status in the pill", cfg.alerts.antigravity, |c| c.alerts.antigravity ^= true);
             l.section("T3 Code");
@@ -475,6 +483,7 @@ fn rows(l: &mut List, p: Page) {
             l.field(tr("Add a calendar"), tr("Private .ics address from Google, Outlook or Apple"), Field::Calendar, "https://…");
             l.section(tr("Accounts"));
             l.field("GitHub", tr("Shows public contributions of this user"), Field::Github, tr("User name"));
+            l.field("Discord webhook", "Optional https://discord.com/api/webhooks/… for quick-send from stash", Field::DiscordWebhook, "https://discord.com/api/webhooks/…");
         }
         Page::Privacy => {
             l.section(tr("What stays here"));

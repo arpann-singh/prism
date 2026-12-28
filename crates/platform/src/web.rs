@@ -81,6 +81,38 @@ pub fn fetch(url: &str, limit: usize, mut so_far: impl FnMut(usize)) -> Result<V
     }
 }
 
+pub fn post_json(url: &str, body: &str) -> Result<()> {
+    unsafe {
+        let wide: Vec<u16> = url.encode_utf16().collect();
+        if wide.is_empty() {
+            return Err(E_INVALIDARG.into());
+        }
+        let mut u = URL_COMPONENTS { dwStructSize: size_of::<URL_COMPONENTS>() as u32, dwHostNameLength: u32::MAX, dwUrlPathLength: u32::MAX, ..Default::default() };
+        WinHttpCrackUrl(&wide, 0, &mut u)?;
+        if u.nScheme != WINHTTP_INTERNET_SCHEME_HTTPS {
+            return Err(E_INVALIDARG.into());
+        }
+        let host = HSTRING::from_wide(std::slice::from_raw_parts(u.lpszHostName.0, u.dwHostNameLength as usize));
+        let after = u.lpszHostName.0.offset_from(wide.as_ptr()) as usize + u.dwHostNameLength as usize;
+        let path = HSTRING::from_wide(&request_path(&wide[after..]));
+        let agent = HSTRING::from(concat!("Prism/", env!("CARGO_PKG_VERSION")));
+        let s = Handle::new(WinHttpOpen(&agent, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, None, None, 0))?;
+        WinHttpSetTimeouts(s.0, 5000, 5000, 5000, 10000)?;
+        let c = Handle::new(WinHttpConnect(s.0, &host, u.nPort, 0))?;
+        let r = Handle::new(WinHttpOpenRequest(c.0, w!("POST"), &path, None, None, std::ptr::null(), WINHTTP_FLAG_SECURE))?;
+        let hdr: Vec<u16> = "Content-Type: application/json\r\n".encode_utf16().collect();
+        let bytes = body.as_bytes();
+        WinHttpSendRequest(r.0, Some(&hdr), Some(bytes.as_ptr() as _), bytes.len() as u32, bytes.len() as u32, 0)?;
+        WinHttpReceiveResponse(r.0, std::ptr::null_mut())?;
+        let (mut code, mut n) = (0u32, 4u32);
+        WinHttpQueryHeaders(r.0, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, None, Some(&mut code as *mut _ as _), &mut n, std::ptr::null_mut())?;
+        if !(200..300).contains(&code) {
+            return Err(Error::new(status(code), format!("HTTP {code}")));
+        }
+        Ok(())
+    }
+}
+
 /// What follows the host in a URL, as the path of a request: `:port` is dropped, a missing path
 /// becomes `/` (also before a query), and the `#fragment` is never sent.
 fn request_path(rest: &[u16]) -> Vec<u16> {
