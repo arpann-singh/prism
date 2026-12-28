@@ -350,6 +350,9 @@ impl App {
         a.refresh_apps();
         a.wallpaper();
         a.power();
+        if !a.st.cfg.alerts.discord_client_id.trim().is_empty() {
+            jobs::discord_rpc(&a.link, a.st.cfg.alerts.discord_client_id.clone());
+        }
         let now = Instant::now();
         for t in [Tick::Minute, Tick::Weather, Tick::Calendars, Tick::Github, Tick::Limits, Tick::Agents, Tick::Look] {
             a.at(t, now);
