@@ -113,6 +113,7 @@ pub enum Field {
     DiscordMuteKey,
     DiscordDeafenKey,
     DiscordVideoKey,
+    DiscordClientId,
     Calendar,
     /// A file or address with limits.
     Limits,
@@ -451,6 +452,7 @@ pub struct State {
     pub pomo_cycles: u32,
     pub apps_scroll: usize,
     pub agy_active: Option<String>,
+    pub discord_rpc: Option<String>,
 }
 
 impl State {
@@ -536,6 +538,7 @@ impl State {
             pomo_cycles: 0,
             apps_scroll: 0,
             agy_active: None,
+            discord_rpc: None,
         }
     }
     pub fn today(&self) -> Date {

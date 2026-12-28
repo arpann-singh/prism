@@ -343,6 +343,11 @@ fn rows(l: &mut List, p: Page) {
             l.field("Discord mute keybind", "Shortcut sent by the pill Mute button", Field::DiscordMuteKey, "Ctrl+Shift+M");
             l.field("Discord deafen keybind", "Shortcut sent by the pill Deafen button", Field::DiscordDeafenKey, "Ctrl+Shift+D");
             l.field("Discord video keybind", "Shortcut sent by the pill Video button", Field::DiscordVideoKey, "Ctrl+Shift+V");
+            let rpc_sub = match &st.discord_rpc {
+                Some(u) => format!("Connected via discord-ipc-0 as {u}"),
+                None => "Optional Application ID from discord.com/developers for direct IPC".into(),
+            };
+            l.field("Discord Client ID (RPC)", &rpc_sub, Field::DiscordClientId, "123456789012345678");
             l.section("Antigravity");
             l.toggle("Antigravity agent in pill", "Show active Antigravity agent status in the pill", cfg.alerts.antigravity, |c| c.alerts.antigravity ^= true);
             l.section("T3 Code");

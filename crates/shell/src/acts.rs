@@ -644,7 +644,7 @@ impl App {
                     self.say(tr("There is no such file"), &from);
                 }
             }
-            Field::Name | Field::Font | Field::Github | Field::DiscordWebhook | Field::DiscordMuteKey | Field::DiscordDeafenKey | Field::DiscordVideoKey => self.set_field(None),
+            Field::Name | Field::Font | Field::Github | Field::DiscordWebhook | Field::DiscordMuteKey | Field::DiscordDeafenKey | Field::DiscordVideoKey | Field::DiscordClientId => self.set_field(None),
         }
     }
     /// Fields that hold a setting take effect when they are left.
@@ -663,6 +663,14 @@ impl App {
             Field::DiscordMuteKey => self.set(|c| c.alerts.discord_mute_key = t),
             Field::DiscordDeafenKey => self.set(|c| c.alerts.discord_deafen_key = t),
             Field::DiscordVideoKey => self.set(|c| c.alerts.discord_video_key = t),
+            Field::DiscordClientId => {
+                self.set(|c| c.alerts.discord_client_id = t.clone());
+                if !t.trim().is_empty() {
+                    crate::jobs::discord_rpc(&self.link, t);
+                } else {
+                    self.st.discord_rpc = None;
+                }
+            }
             _ => {}
         }
     }

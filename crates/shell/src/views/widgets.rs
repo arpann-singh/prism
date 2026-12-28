@@ -226,7 +226,12 @@ fn top(ui: &mut Ui, mut a: Rect, memory: bool) {
 
 fn discord_call(ui: &mut Ui, mut a: Rect) {
     let (st, c) = (ui.st, ui.c);
-    title(ui, &mut a, "Discord Call", if st.discord_in_voice() { "Live" } else { "Standby" });
+    let status = match &st.discord_rpc {
+        Some(u) => format!("RPC: {u}"),
+        None if st.discord_in_voice() => "Live".into(),
+        None => "Standby".into(),
+    };
+    title(ui, &mut a, "Discord Call", &status);
     let mut foot = a.cut_bottom(38.0);
     a.cut_bottom(10.0);
     ui.p.fill(a, 14.0, c.card);

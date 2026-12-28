@@ -294,6 +294,7 @@ pub struct Alerts {
     pub discord_mute_key: String,
     pub discord_deafen_key: String,
     pub discord_video_key: String,
+    pub discord_client_id: String,
     pub antigravity: bool,
 }
 
@@ -427,6 +428,7 @@ impl Default for Alerts {
             discord_mute_key: "Ctrl+Shift+M".into(),
             discord_deafen_key: "Ctrl+Shift+D".into(),
             discord_video_key: "Ctrl+Shift+V".into(),
+            discord_client_id: String::new(),
             antigravity: true,
         }
     }

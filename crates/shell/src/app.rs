@@ -1028,6 +1028,10 @@ impl App {
                 st.agy_active = agy;
                 self.dirty |= topic::STATS | topic::PILL;
             }
+            Msg::DiscordRpc(user) => {
+                st.discord_rpc = user;
+                self.dirty |= topic::VIEW | topic::PILL;
+            }
             Msg::Copied(c) => self.copied(c),
             Msg::Dragged => self.drag_on(),
             Msg::Taken(yes) => self.taken(yes),
@@ -1756,6 +1760,7 @@ impl App {
             (Field::DiscordMuteKey, &c.alerts.discord_mute_key),
             (Field::DiscordDeafenKey, &c.alerts.discord_deafen_key),
             (Field::DiscordVideoKey, &c.alerts.discord_video_key),
+            (Field::DiscordClientId, &c.alerts.discord_client_id),
         ] {
                     self.st.drafts.insert(f, TextBox::new(t));
                 }

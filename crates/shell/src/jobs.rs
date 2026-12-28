@@ -36,6 +36,7 @@ pub enum Msg {
     Windows(os::wins::Change),
     Stats(os::stats::Stats, Option<Vec<os::stats::Process>>),
     ExtraStats(Vec<(u16, String)>, String, Option<String>),
+    DiscordRpc(Option<String>),
     Copied(Copied),
     /// The pointer moves with something dragged out of the stash.
     Dragged,
@@ -226,6 +227,12 @@ pub fn stats(link: &Link) -> Sender<StatsAsk> {
     tx
 }
 
+pub fn discord_rpc(link: &Link, client_id: String) {
+    let link = link.clone();
+    thread("discord_rpc", move || {
+        link.send(Msg::DiscordRpc(os::discord::connect(&client_id)));
+    });
+}
 pub fn extra_stats(link: &Link, ports: bool, cmd: String, agy: bool) {
     let link = link.clone();
     thread("extra_stats", move || {
