@@ -441,6 +441,14 @@ pub fn limits(link: &Link, cfg: &smooth_core::config::Ai) {
         if cfg.t3 {
             all.extend(t3);
         }
+        if cfg.antigravity {
+            if let Some(up) = std::env::var_os("USERPROFILE") {
+                let agy_limits = PathBuf::from(up).join(r".gemini\antigravity\limits.json");
+                if let Ok(text) = std::fs::read_to_string(&agy_limits) {
+                    all.extend(usage::own(&text, "antigravity", age(&agy_limits).unwrap_or(0)));
+                }
+            }
+        }
         for s in &cfg.sources {
             let own = match s.starts_with("https://") {
                 true => usage::own(&fetched(s), s, os::util::now()),
