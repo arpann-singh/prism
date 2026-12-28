@@ -28,6 +28,9 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
         }
         What::Widget(i) => match i {
             Island::Memory | Island::Cpu => (340.0, PAD * 2.0 + 30.0 + 92.0 + 34.0 + TOP as f32 * 38.0),
+            Island::Gpu => (340.0, PAD * 2.0 + 30.0 + 130.0),
+            Island::Ports => (340.0, (PAD * 2.0 + 44.0 + st.ports.len().max(1) as f32 * 36.0).min(max)),
+            Island::Custom => (340.0, 150.0),
             Island::Network => (340.0, PAD * 2.0 + 30.0 + 150.0 + 66.0),
             Island::Disk => (330.0, PAD * 2.0 + 34.0 + st.stats.disks.len().max(1) as f32 * 72.0 + 40.0),
             Island::Ai => (404.0, (PAD * 2.0 + 34.0 + if plans(st).next().is_none() { 210.0 } else { plans_height(st) - 10.0 }).min(max).min(620.0)),
@@ -74,6 +77,32 @@ pub fn draw(ui: &mut Ui, w: &What) {
             title(ui, &mut a, tr("Memory"), &format!("{} / {}", bytes(s.mem_used), bytes(s.mem_total)));
             big(ui, &mut a, v, tr("in use"));
             top(ui, a, true);
+        }
+        Island::Gpu => {
+            let s = &st.stats;
+            let v = if s.gpu_vram_total > 0 { s.gpu_vram_used as f32 / s.gpu_vram_total as f32 } else { 0.0 };
+            title(ui, &mut a, "GPU & VRAM", &format!("{} / {}", bytes(s.gpu_vram_used), bytes(s.gpu_vram_total)));
+            big(ui, &mut a, v, if s.gpu_name.is_empty() { "VRAM" } else { &s.gpu_name });
+        }
+        Island::Ports => {
+            title(ui, &mut a, "Dev ports", &format!("{} active", st.ports.len()));
+            if st.ports.is_empty() {
+                ui.text("No user listening TCP ports (>= 1024) found.", a.cut_top(26.0), 12.5, 400, c.dim);
+            } else {
+                for (port, name) in &st.ports {
+                    let r = a.cut_top(34.0).inset(0.0, 2.0);
+                    ui.card(r);
+                    let q = r.inset(12.0, 0.0);
+                    ui.text(&format!(":{port}  {name}"), q, 13.0, 500, c.text);
+                    ui.spot(r, &format!("Open localhost:{port}"), 8.0, Act::Url(format!("http://localhost:{port}")));
+                }
+            }
+        }
+        Island::Custom => {
+            title(ui, &mut a, "Custom command", "");
+            ui.text(if st.cfg.bar.custom_cmd.is_empty() { "Set bar.custom_cmd in config.toml" } else { &st.cfg.bar.custom_cmd }, a.cut_top(24.0), 12.0, 400, c.dim);
+            a.cut_top(8.0);
+            ui.text(if st.custom_out.is_empty() { "(no output)" } else { &st.custom_out }, a.cut_top(28.0), 14.0, 600, c.text);
         }
         Island::Cpu => {
             title(ui, &mut a, tr("Processor"), "");

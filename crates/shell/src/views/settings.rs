@@ -185,8 +185,12 @@ pub fn island_name(i: Island) -> &'static str {
         Island::Apps => tr("Apps"),
         Island::Memory => tr("Memory"),
         Island::Cpu => tr("Processor"),
+        Island::Gpu => "GPU & VRAM",
         Island::Disk => tr("Disks"),
         Island::Network => tr("Network"),
+        Island::Ports => "Dev ports",
+        Island::Desktops => "Virtual desktops",
+        Island::Custom => "Custom command",
         Island::Ai => tr("AI limits"),
         Island::Github => "GitHub",
         Island::ScreenTime => tr("Screen time"),
@@ -227,6 +231,11 @@ fn rows(l: &mut List, p: Page) {
                 l.ui.slider(r, (cfg.look.tint - 0.3) / 0.65, None, tr("Tint"), Slide::Tint);
             }
             accent(l);
+            l.pick(
+                "Corner radius",
+                "Override glass roundness across panels",
+                picks!(cfg.look.radius, look.radius; tr("Auto") => 0.0, "Sharp" => 8.0, "Soft" => 16.0, "Round" => 28.0),
+            );
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
             l.section(tr("Motion"));
             l.pick(tr("Character"), "", picks!(cfg.look.style, look.style; tr("Springy") => MotionStyle::Springy, tr("Calm") => MotionStyle::Calm));
@@ -249,6 +258,7 @@ fn rows(l: &mut List, p: Page) {
                 );
             }
             l.toggle(tr("Floating panels"), tr("Open panels without moving the icons on the bar"), cfg.bar.floating_panels, |c| c.bar.floating_panels ^= true);
+            l.toggle("Compact bar", "Tighter bar height for extra screen space", cfg.bar.compact, |c| c.bar.compact ^= true);
             l.pick(
                 tr("Hide by itself"),
                 tr("Touch the screen edge to bring it back"),
@@ -308,6 +318,7 @@ fn rows(l: &mut List, p: Page) {
             l.section(tr("Start"));
             l.toggle(tr("Show recent files"), "", cfg.search.recent, |c| c.search.recent ^= true);
             l.toggle(tr("Show all apps"), tr("Without them only the pinned ones; search still finds everything"), cfg.search.all_apps, |c| c.search.all_apps ^= true);
+            l.note("Unit & hex conversions (e.g. 100 km to mi, 72f to c, 0xff) and custom search.bangs in config.toml are active.");
             l.section(tr("Good to know"));
             l.note(tr("Type a sum to calculate it, “timer 10” to start a timer, “yt”, “gh”, “wiki” or “maps” and a few words to search there."));
         }
@@ -468,19 +479,11 @@ fn rows(l: &mut List, p: Page) {
         }
         Page::About => {
             l.section(smooth_core::APP);
-            let u = &st.update;
             let title = format!("{} {}", tr("Version"), Version::own());
-            let last = || u.looked.map_or(String::new(), |t| tr("looked at {}").replace("{}", &st.clock(minutes(t))));
-            match (&u.stage, u.newer()) {
-                (Stage::Fetching(_) | Stage::Ready, _) => drop(l.row(&title, tr("Fetching the new version"), 0.0)),
-                (_, Some(r)) => l.button(&title, &tr("Smooth {} is here").replace("{}", &r.version.to_string()), tr("See what is new"), Act::Open(What::Update)),
-                (Stage::Looking, _) => drop(l.row(&title, tr("Looking for a new version…"), 0.0)),
-                (Stage::Failed(e), _) => l.button(&title, e, tr("Look again"), Act::LookForUpdate),
-                (Stage::Rest, None) if u.looked.is_some() => l.button(&title, &format!("{} · {}", tr("This is the newest version"), last()), tr("Look again"), Act::LookForUpdate),
-                (Stage::Rest, None) => l.button(&title, "", tr("Look for a new one"), Act::LookForUpdate),
-            }
-            l.toggle(tr("Look for new versions"), tr("Asks GitHub a few times a day; nothing is installed by itself"), cfg.general.updates, |c| c.general.updates ^= true);
+            let _ = l.row(&title, "Custom fork · Upstream auto-updater disabled", 0.0);
+            l.note("Maintained by arpann-singh · Fork of Smooth (GPL-3.0-only).");
             l.note(tr("Free software under the GPL 3.0 licence. An independent project, not connected with Microsoft."));
+            l.button(tr("Your data"), "", tr("Open folder"), Act::Url(smooth_platform::util::data_dir().to_string_lossy().into_owned()));
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);
         }
     }

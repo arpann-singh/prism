@@ -55,7 +55,13 @@ impl<'a, 'p> Flow<'_, 'a, 'p> {
 }
 
 pub fn size(st: &State, sh: &Shared, ctx: Ctx, i: Island) -> (f32, f32) {
-    let h = if i == Island::Pill { pill_height(st) } else { H };
+    let h = if i == Island::Pill {
+        pill_height(st)
+    } else if st.cfg.bar.compact {
+        34.0
+    } else {
+        H
+    };
     let mut f = Flow { ui: None, sh, c: st.pal, x: 0.0, h };
     island(&mut f, st, ctx, i);
     (f.x.ceil(), h)
@@ -91,6 +97,10 @@ fn detail(st: &State, i: Island) -> String {
     match i {
         Island::Memory if s.mem_total > 0 => format!("{}, {}", percent(s.mem_used as f32 / s.mem_total as f32), bytes(s.mem_used)),
         Island::Cpu => percent(s.cpu),
+        Island::Gpu if s.gpu_vram_total > 0 => format!("{}: {} / {}", s.gpu_name, bytes(s.gpu_vram_used), bytes(s.gpu_vram_total)),
+        Island::Gpu => s.gpu_name.clone(),
+        Island::Ports => format!("{} listening", st.ports.len()),
+        Island::Custom => st.custom_out.clone(),
         Island::Disk => s.disks.first().map_or(String::new(), |d| match st.cfg.bar.disk {
             DiskShows::Free => format!("{}: {}", d.letter, tr("{} free").replace("{}", &bytes(d.free))),
             DiskShows::Activity => format!("{}: {}", d.letter, tr("{} active").replace("{}", &percent(d.busy))),
@@ -133,14 +143,17 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         }),
         Island::Memory => w("Memory"),
         Island::Cpu => w("Processor"),
+        Island::Gpu => w("GPU"),
         Island::Disk => w("Disks"),
         Island::Network => w("Network"),
+        Island::Ports => w("Dev ports"),
+        Island::Custom => w("Custom"),
         Island::Ai => w("AI limits"),
         Island::Github => w("GitHub"),
         Island::ScreenTime => w("Screen time"),
         Island::Wallpaper => w("Wallpaper"),
         Island::ShowDesktop => Some((super::settings::island_name(i).into(), Act::ShowDesktop)),
-        Island::Status | Island::Apps | Island::Tray => None,
+        Island::Status | Island::Apps | Island::Tray | Island::Desktops => None,
     }
 }
 
@@ -319,10 +332,58 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
             f.gap(6.0);
             return;
         }
+        Island::Desktops => {
+            f.gap(4.0);
+            f.add(28.0, |ui, r| {
+                ui.p.icon(g::LEFT, r, 13.0, c.dim);
+                ui.spot(r.center(26.0, r.h - 8.0), "Previous desktop", 10.0, Act::Desktop(-1));
+            });
+            f.add(28.0, |ui, r| {
+                ui.p.icon(g::RIGHT, r, 13.0, c.dim);
+                ui.spot(r.center(26.0, r.h - 8.0), "Next desktop", 10.0, Act::Desktop(1));
+            });
+            f.gap(4.0);
+            return;
+        }
         _ => {}
     }
     f.gap(10.0);
     match i {
+        Island::Gpu => {
+            let s = &st.stats;
+            let v = if s.gpu_vram_total > 0 { s.gpu_vram_used as f32 / s.gpu_vram_total as f32 } else { 0.0 };
+            gauge(f, v, g::SCREEN);
+            f.gap(8.0);
+            f.sized(&percent(v), "88%", 13.0, 600, c.text);
+            if s.gpu_vram_total > 0 {
+                f.gap(6.0);
+                f.sized(&bytes(s.gpu_vram_used), &bytes(s.gpu_vram_total), 12.5, 400, c.dim);
+            }
+        }
+        Island::Ports => {
+            f.icon(g::CODE, 14.0, if st.ports.is_empty() { c.dim } else { c.accent });
+            f.gap(7.0);
+            let txt = if st.ports.is_empty() {
+                "0 ports".to_string()
+            } else if st.ports.len() == 1 {
+                format!(":{}", st.ports[0].0)
+            } else {
+                format!("{} ports", st.ports.len())
+            };
+            f.text(&txt, 12.5, 600, c.text);
+        }
+        Island::Custom => {
+            f.icon(g::BOLT, 14.0, c.accent);
+            f.gap(6.0);
+            let label = if !st.cfg.bar.custom_label.is_empty() {
+                format!("{} {}", st.cfg.bar.custom_label, st.custom_out)
+            } else if st.custom_out.is_empty() {
+                "Custom".into()
+            } else {
+                st.custom_out.clone()
+            };
+            f.text(&label, 12.5, 500, c.text);
+        }
         Island::Memory => {
             let s = &st.stats;
             let v = if s.mem_total > 0 { s.mem_used as f32 / s.mem_total as f32 } else { 0.0 };

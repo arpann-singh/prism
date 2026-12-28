@@ -78,8 +78,9 @@ pub fn topics(w: &What) -> u32 {
         What::Island(I::Tray) => TRAY | ICONS,
         What::Island(I::ShowDesktop) => 0,
         What::Island(I::Apps) | What::Widget(I::Apps) => APPS | ICONS,
-        What::Island(I::Memory | I::Cpu | I::Disk | I::Network) => STATS,
-        What::Widget(I::Memory | I::Cpu | I::Disk | I::Network) => STATS | ICONS,
+        What::Island(I::Memory | I::Cpu | I::Gpu | I::Disk | I::Network | I::Ports | I::Custom) => STATS,
+        What::Widget(I::Memory | I::Cpu | I::Gpu | I::Disk | I::Network | I::Ports | I::Custom) => STATS | ICONS,
+        What::Island(I::Desktops) | What::Widget(I::Desktops) => 0,
         What::Island(I::Ai) | What::Widget(I::Ai) => LIMITS | CLOCK,
         What::Island(I::Github) | What::Widget(I::Github) => GITHUB,
         What::Island(I::ScreenTime) | What::Widget(I::ScreenTime) => SCREEN | ICONS | VIEW,
@@ -193,6 +194,14 @@ pub fn radius(w: &What, h: f32) -> f32 {
         What::Tip(_) => 11.0,
         What::Widget(_) | What::Weather | What::Windows(_) => 24.0,
         _ => 28.0,
+    }
+}
+
+pub fn radius_for(w: &What, h: f32, custom: f32) -> f32 {
+    if custom > 0.0 {
+        custom.min(h / 2.0)
+    } else {
+        radius(w, h)
     }
 }
 

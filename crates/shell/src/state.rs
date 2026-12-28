@@ -171,6 +171,8 @@ pub enum Act {
     EndTask(String),
     EndProcess(u32),
     Window(isize),
+    Snap(isize, i8),
+    Desktop(i8),
     ShowDesktop,
     CloseWindow(isize),
     Media(os::media::Cmd),
@@ -434,6 +436,9 @@ pub struct State {
     pub main: isize,
     pub claude_ready: bool,
     pub autostart: bool,
+    pub ports: Vec<(u16, String)>,
+    pub custom_out: String,
+    pub pomo_cycles: u32,
 }
 
 impl State {
@@ -514,6 +519,9 @@ impl State {
             main: 0,
             claude_ready: false,
             autostart: false,
+            ports: vec![],
+            custom_out: String::new(),
+            pomo_cycles: 0,
         }
     }
     pub fn today(&self) -> Date {

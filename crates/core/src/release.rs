@@ -5,6 +5,8 @@ use std::fmt;
 
 /// Where releases come from.
 pub const REPO: &str = "fursonek/smooth";
+/// Upstream auto-updater is disabled in this fork.
+pub const UPSTREAM_DISABLED: bool = true;
 /// The file of a release that is the program.
 const FILE: &str = "smooth.exe";
 /// Nothing this program has a reason to be bigger than.

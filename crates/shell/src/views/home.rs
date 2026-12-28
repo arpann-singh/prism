@@ -242,7 +242,8 @@ fn timer(ui: &mut Ui, r: Rect) {
     }
     let focus = a.cut_right(118.0);
     let m = st.cfg.home.focus_minutes;
-    ui.button(focus, Some(g::FOCUS), &format!("{} {m}", tr("Focus")), Kind::Primary, Act::Focus);
+    let label = if st.pomo_cycles > 0 { format!("{} {m} ({})", tr("Focus"), st.pomo_cycles) } else { format!("{} {m}", tr("Focus")) };
+    ui.button(focus, Some(g::FOCUS), &label, Kind::Primary, Act::Focus);
     a.cut_right(8.0);
     for n in [15, 5] {
         ui.button(a.cut_right(if n > 9 { 62.0 } else { 55.0 }), None, &format!("{n} {}", tr("min")), Kind::Normal, Act::Timer(n * 60)).label = format!("{} {n} {}", tr("Timer"), tr("min"));

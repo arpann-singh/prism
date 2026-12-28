@@ -59,6 +59,48 @@ pub fn show(v: f64) -> String {
     if s == "-0" { "0" } else { s }.to_string()
 }
 
+/// Unit & developer conversions: `100 km to mi`, `72f to c`, `255 to hex`, `0xff`.
+pub fn convert(src: &str) -> Option<String> {
+    let q = src.trim().to_ascii_lowercase();
+    if let Some(hex) = q.strip_prefix("0x") {
+        let n = u64::from_str_radix(hex, 16).ok()?;
+        return Some(n.to_string());
+    }
+    let parts: Vec<&str> = q.split_whitespace().collect();
+    let (num_str, from, to) = match parts[..] {
+        [n, f, "to" | "in", t] => (n, f, t),
+        [nf, "to" | "in", t] => {
+            let split = nf.find(|c: char| !c.is_ascii_digit() && c != '.' && c != '-')?;
+            (&nf[..split], &nf[split..], t)
+        }
+        _ => return None,
+    };
+    let val: f64 = num_str.parse().ok()?;
+    let round = |v: f64| format!("{:.2}", v).trim_end_matches('0').trim_end_matches('.').to_string();
+    match (from, to) {
+        ("c", "f") => Some(format!("{} °F", round(val * 1.8 + 32.0))),
+        ("f", "c") => Some(format!("{} °C", round((val - 32.0) / 1.8))),
+        ("c", "k") => Some(format!("{} K", round(val + 273.15))),
+        ("k", "c") => Some(format!("{} °C", round(val - 273.15))),
+        ("km", "mi") => Some(format!("{} mi", round(val * 0.621371))),
+        ("mi", "km") => Some(format!("{} km", round(val * 1.60934))),
+        ("m", "ft") => Some(format!("{} ft", round(val * 3.28084))),
+        ("ft", "m") => Some(format!("{} m", round(val * 0.3048))),
+        ("cm", "in") => Some(format!("{} in", round(val * 0.393701))),
+        ("in", "cm") => Some(format!("{} cm", round(val * 2.54))),
+        ("kg", "lb") => Some(format!("{} lb", round(val * 2.20462))),
+        ("lb", "kg") => Some(format!("{} kg", round(val * 0.453592))),
+        ("g", "oz") => Some(format!("{} oz", round(val * 0.035274))),
+        ("oz", "g") => Some(format!("{} g", round(val * 28.3495))),
+        ("gb", "mb") => Some(format!("{} MB", round(val * 1024.0))),
+        ("mb", "gb") => Some(format!("{} GB", round(val / 1024.0))),
+        ("tb", "gb") => Some(format!("{} GB", round(val * 1024.0))),
+        ("gb", "tb") => Some(format!("{} TB", round(val / 1024.0))),
+        ("", "hex") if val >= 0.0 && val.fract() == 0.0 => Some(format!("0x{:x}", val as u64)),
+        _ => None,
+    }
+}
+
 struct P {
     c: Vec<char>,
     i: usize,
@@ -217,5 +259,13 @@ mod tests {
             assert_eq!(eval(s, false).map(show).unwrap_or_default(), point, "{s}");
             assert_eq!(eval(s, true).map(show).unwrap_or_default(), comma, "{s} where decimals have a comma");
         }
+    }
+    #[test]
+    fn unit_conversions() {
+        assert_eq!(convert("100 km to mi").as_deref(), Some("62.14 mi"));
+        assert_eq!(convert("72f to c").as_deref(), Some("22.22 °C"));
+        assert_eq!(convert("0xff").as_deref(), Some("255"));
+        assert_eq!(convert("255  to hex").as_deref(), None);
+        assert_eq!(convert("10 kg in lb").as_deref(), Some("22.05 lb"));
     }
 }

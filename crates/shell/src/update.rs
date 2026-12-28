@@ -54,6 +54,10 @@ fn gh(args: &[&str]) -> Option<Vec<u8>> {
 }
 
 pub fn look(link: &Link) {
+    if smooth_core::release::UPSTREAM_DISABLED {
+        link.send(Msg::Release(Answer::Silence));
+        return;
+    }
     let link = link.clone();
     thread("update", move || {
         let path = format!("repos/{REPO}/releases/latest");

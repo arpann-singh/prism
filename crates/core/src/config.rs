@@ -97,8 +97,12 @@ pub enum Island {
     Apps,
     Memory,
     Cpu,
+    Gpu,
     Disk,
     Network,
+    Ports,
+    Desktops,
+    Custom,
     Ai,
     Github,
     ScreenTime,
@@ -114,8 +118,12 @@ impl Island {
         Island::Apps,
         Island::Memory,
         Island::Cpu,
+        Island::Gpu,
         Island::Disk,
         Island::Network,
+        Island::Ports,
+        Island::Desktops,
+        Island::Custom,
         Island::Ai,
         Island::Github,
         Island::ScreenTime,
@@ -173,6 +181,8 @@ pub struct Look {
     pub tint: f32,
     /// `#rrggbb`; empty follows the wallpaper.
     pub accent: String,
+    /// Corner radius override in pixels (`0` = automatic).
+    pub radius: f32,
     pub font: String,
     pub style: MotionStyle,
     pub speed: MotionSpeed,
@@ -198,6 +208,9 @@ pub struct Bar {
     pub magnify: bool,
     pub middle_click_closes: bool,
     pub labels: bool,
+    pub compact: bool,
+    pub custom_cmd: String,
+    pub custom_label: String,
     pub disk: DiskShows,
     /// App ids. `None` until the first change: then the taskbar's own pins are used.
     pub pins: Option<Vec<String>>,
@@ -254,6 +267,8 @@ pub struct SearchCfg {
     pub recent: bool,
     /// Every app below the pins in Start; without it the search still finds them.
     pub all_apps: bool,
+    /// Custom search bangs (`prefix` -> `url with {}`).
+    pub bangs: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -316,7 +331,7 @@ impl Default for General {
             clock: Clock::Auto,
             week_starts_monday: true,
             welcomed: false,
-            updates: true,
+            updates: false,
         }
     }
 }
@@ -327,6 +342,7 @@ impl Default for Look {
             glass: Glass::Live,
             tint: 0.62,
             accent: String::new(),
+            radius: 0.0,
             font: String::new(),
             style: MotionStyle::Springy,
             speed: MotionSpeed::Normal,
@@ -350,6 +366,9 @@ impl Default for Bar {
             magnify: true,
             middle_click_closes: false,
             labels: true,
+            compact: false,
+            custom_cmd: String::new(),
+            custom_label: String::new(),
             disk: DiskShows::Free,
             pins: None,
             hidden_apps: vec![],
@@ -371,7 +390,7 @@ impl Default for WeatherCfg {
 }
 impl Default for SearchCfg {
     fn default() -> Self {
-        Self { engine: Engine::Google, files: true, recent: true, all_apps: true }
+        Self { engine: Engine::Google, files: true, recent: true, all_apps: true, bangs: BTreeMap::new() }
     }
 }
 impl Default for Alerts {

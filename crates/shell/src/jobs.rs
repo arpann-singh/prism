@@ -35,6 +35,7 @@ pub enum Msg {
     Tray(os::tray::Event),
     Windows(os::wins::Change),
     Stats(os::stats::Stats, Option<Vec<os::stats::Process>>),
+    ExtraStats(Vec<(u16, String)>, String),
     Copied(Copied),
     /// The pointer moves with something dragged out of the stash.
     Dragged,
@@ -223,6 +224,15 @@ pub fn stats(link: &Link) -> Sender<StatsAsk> {
         }
     });
     tx
+}
+
+pub fn extra_stats(link: &Link, ports: bool, cmd: String) {
+    let link = link.clone();
+    thread("extra_stats", move || {
+        let p = if ports { os::stats::listening_ports() } else { vec![] };
+        let c = if !cmd.trim().is_empty() { os::stats::run_custom_cmd(&cmd) } else { String::new() };
+        link.send(Msg::ExtraStats(p, c));
+    });
 }
 
 static APPS: AtomicU64 = AtomicU64::new(0);

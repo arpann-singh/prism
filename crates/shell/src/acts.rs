@@ -128,6 +128,11 @@ impl App {
                 self.close(false);
                 wins::activate(h);
             }
+            Act::Snap(h, side) => {
+                self.close(false);
+                wins::snap(h, side);
+            }
+            Act::Desktop(dir) => wins::switch_desktop(dir),
             Act::ShowDesktop => self.show_desktop(),
             Act::CloseWindow(h) => {
                 wins::close(h);

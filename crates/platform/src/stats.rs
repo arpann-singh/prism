@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 use windows::core::*;
 use windows::Win32::Foundation::*;
+use windows::Win32::Graphics::Dxgi::*;
 use windows::Win32::NetworkManagement::IpHelper::*;
 use windows::Win32::Storage::FileSystem::*;
 use windows::Win32::System::Diagnostics::ToolHelp::*;
@@ -31,6 +32,9 @@ pub struct Stats {
     /// Bytes per second.
     pub down: f64,
     pub up: f64,
+    pub gpu_vram_used: u64,
+    pub gpu_vram_total: u64,
+    pub gpu_name: String,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Process {
@@ -87,7 +91,8 @@ impl Sampler {
         } else {
             self.drives.clear();
         }
-        Stats { cpu: if first || dt == 0 { 0.0 } else { 1.0 - di as f32 / dt as f32 }, mem_used: m.ullTotalPhys - m.ullAvailPhys, mem_total: m.ullTotalPhys, disks: list, down, up }
+        let (gpu_name, gpu_vram_used, gpu_vram_total) = gpu_info();
+        Stats { cpu: if first || dt == 0 { 0.0 } else { 1.0 - di as f32 / dt as f32 }, mem_used: m.ullTotalPhys - m.ullAvailPhys, mem_total: m.ullTotalPhys, disks: list, down, up, gpu_vram_used, gpu_vram_total, gpu_name }
     }
 
     /// Partitions of one drive share its activity, as in Task Manager.
@@ -230,6 +235,84 @@ pub fn disks() -> Vec<Disk> {
             (total > 0).then(|| Disk { letter, label: crate::util::text(&b), free, total, busy: 0.0 })
         })
         .collect()
+}
+
+pub fn gpu_info() -> (String, u64, u64) {
+    unsafe {
+        let Ok(fac) = CreateDXGIFactory1::<IDXGIFactory4>() else { return Default::default() };
+        let Ok(a1) = fac.EnumAdapters1(0) else { return Default::default() };
+        let name = a1.GetDesc1().map(|d| crate::util::text(&d.Description)).unwrap_or_default();
+        let Ok(a3) = a1.cast::<IDXGIAdapter3>() else { return (name, 0, 0) };
+        let mut info = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
+        if a3.QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &mut info).is_ok() {
+            (name, info.CurrentUsage, info.Budget)
+        } else {
+            (name, 0, 0)
+        }
+    }
+}
+
+pub fn listening_ports() -> Vec<(u16, String)> {
+    const AF_INET: u32 = 2;
+    let mut size = 0u32;
+    unsafe {
+        let _ = GetExtendedTcpTable(None, &mut size, false, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0);
+        if size == 0 {
+            return vec![];
+        }
+        let mut buf = vec![0u8; size as usize];
+        if GetExtendedTcpTable(Some(buf.as_mut_ptr() as _), &mut size, false, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0) != 0 {
+            return vec![];
+        }
+        let table = &*(buf.as_ptr() as *const MIB_TCPTABLE_OWNER_PID);
+        let rows = std::slice::from_raw_parts(table.table.as_ptr(), table.dwNumEntries as usize);
+        let mut out = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for r in rows {
+            let port = u16::from_be(r.dwLocalPort as u16);
+            if port >= 1024 && seen.insert(port) {
+                let name = proc_name(r.dwOwningPid).unwrap_or_else(|| format!("pid {}", r.dwOwningPid));
+                out.push((port, name));
+            }
+        }
+        out.sort_by_key(|x| x.0);
+        out.truncate(12);
+        out
+    }
+}
+
+fn proc_name(pid: u32) -> Option<String> {
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+        let mut buf = [0u16; 260];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, PROCESS_NAME_FORMAT(0), PWSTR(buf.as_mut_ptr()), &mut len).is_ok();
+        let _ = CloseHandle(h);
+        if !ok {
+            return None;
+        }
+        let path = String::from_utf16_lossy(&buf[..len as usize]);
+        std::path::Path::new(&path).file_stem().and_then(|s| s.to_str()).map(|s| s.to_string())
+    }
+}
+
+pub fn run_custom_cmd(cmd: &str) -> String {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    let cmd = cmd.trim();
+    if cmd.is_empty() {
+        return String::new();
+    }
+    let Ok(out) = Command::new("cmd")
+        .args(["/C", cmd])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW.0)
+        .output()
+    else {
+        return String::new();
+    };
+    String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("").trim().chars().take(48).collect()
 }
 
 #[cfg(test)]

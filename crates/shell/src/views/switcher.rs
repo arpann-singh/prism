@@ -72,6 +72,12 @@ pub fn draw(ui: &mut Ui) {
         if i < 9 {
             ui.center(&(i + 1).to_string(), t.cut_right(18.0), 11.0, 600, c.faint);
         }
+        if on {
+            for (gl, side, tip) in [(g::RIGHT, 1i8, "Snap right"), (g::WINDOW, 0i8, "Maximize"), (g::LEFT, -1i8, "Snap left")] {
+                let b = t.cut_right(20.0);
+                ui.icon_button(b, gl, tip, Act::Snap(*hwnd, side));
+            }
+        }
         ui.text(&win.title, t, 12.0, if on { 600 } else { 400 }, if on { c.text } else { c.dim });
         let shot = rect(r.x + 7.0, r.y + 30.0, r.w - 14.0, r.h - 37.0);
         ui.p.fill(shot, 11.0, c.card);

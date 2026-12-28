@@ -492,7 +492,7 @@ impl App {
             Some(What::Widget(i)) => Some(*i),
             _ => None,
         };
-        let measured = |i: &Island| matches!(i, Island::Memory | Island::Cpu | Island::Disk | Island::Network);
+        let measured = |i: &Island| matches!(i, Island::Memory | Island::Cpu | Island::Gpu | Island::Disk | Island::Network | Island::Ports | Island::Custom);
         let stats = widget.is_some_and(|i| measured(&i)) || bar && self.st.cfg.bar.order.iter().any(measured);
         if stats && !self.waiting(Tick::Stats) {
             // Real numbers as soon as possible: the processor's load needs two looks.
@@ -575,6 +575,11 @@ impl App {
                     },
                 };
                 let _ = self.to.stats.send(ask);
+                let ports = widget == Some(Island::Ports) || (bar && self.st.cfg.bar.order.contains(&Island::Ports));
+                let custom = bar && self.st.cfg.bar.order.contains(&Island::Custom);
+                if ports || custom {
+                    jobs::extra_stats(&self.link, ports, if custom { self.st.cfg.bar.custom_cmd.clone() } else { String::new() });
+                }
             }
             Tick::Pill => {
                 let now = Instant::now();
@@ -689,7 +694,7 @@ impl App {
                 self.dirty |= topic::APPS | topic::PILL;
             }
             Tick::Update => {
-                if self.st.cfg.general.updates && !self.st.update.busy() {
+                if !smooth_core::release::UPSTREAM_DISABLED && self.st.cfg.general.updates && !self.st.update.busy() {
                     crate::update::look(&self.link);
                     self.after(Tick::Update, LOOK);
                 }
@@ -1014,6 +1019,11 @@ impl App {
                 if let Some(t) = top {
                     st.top = t;
                 }
+                self.dirty |= topic::STATS;
+            }
+            Msg::ExtraStats(ports, custom) => {
+                st.ports = ports;
+                st.custom_out = custom;
                 self.dirty |= topic::STATS;
             }
             Msg::Copied(c) => self.copied(c),
@@ -2048,6 +2058,9 @@ impl App {
         }
     }
     pub fn look_for_update(&mut self) {
+        if smooth_core::release::UPSTREAM_DISABLED {
+            return;
+        }
         if !self.st.update.busy() {
             self.st.update.stage = Stage::Looking;
             self.dirty |= topic::UPDATE;
@@ -2093,11 +2106,19 @@ impl App {
 
     fn timer_done(&mut self) {
         let Some(t) = self.st.timer.take() else { return };
+        if t.focus {
+            self.st.pomo_cycles += 1;
+        }
         unsafe {
             let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(MB_ICONASTERISK);
         }
         let len = smooth_core::i18n::exact(t.total);
-        self.say(if t.focus { tr("Focus is over") } else { tr("Time is up") }, &len);
+        let msg = if t.focus {
+            format!("{} (Cycle #{})", tr("Focus is over"), self.st.pomo_cycles)
+        } else {
+            tr("Time is up").to_string()
+        };
+        self.say(&msg, &len);
         self.dirty |= topic::TIMER;
     }
 

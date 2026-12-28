@@ -105,7 +105,17 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
         let s = calc::show(x);
         v.push(hit(&s, q, IconRef::Glyph(g::CALC), tr("Result"), Act::Copy(s.replace(' ', "")), 1000));
     }
+    if let Some(conv) = calc::convert(q) {
+        v.push(hit(&conv, q, IconRef::Glyph(g::CALC), tr("Result"), Act::Copy(conv.clone()), 1000));
+    }
     let words: Vec<&str> = q.split_whitespace().collect();
+    if words.len() >= 2 {
+        if let Some(tmpl) = st.cfg.search.bangs.get(words[0]) {
+            let rest = words[1..].join(" ");
+            let url = tmpl.replace("{}", &search::encode(&rest));
+            v.push(hit(&format!("{}: {}", words[0], rest), "", IconRef::Glyph(g::GLOBE), tr("Web"), Act::Url(url), 955));
+        }
+    }
     if let Some(s) = quickadd::timer(q) {
         v.push(hit(&format!("{} {}", tr("Timer"), smooth_core::i18n::exact(s)), "", IconRef::Glyph(g::TIMER), tr("Command"), Act::Timer(s), 990));
     }

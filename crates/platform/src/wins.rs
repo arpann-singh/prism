@@ -18,6 +18,7 @@ use windows::Win32::System::Registry::HKEY_CURRENT_USER;
 use windows::Win32::System::Threading::*;
 use windows::Win32::UI::Accessibility::*;
 use windows::Win32::UI::HiDpi::*;
+use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::Shell::PropertiesSystem::*;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
@@ -347,6 +348,48 @@ pub fn close(h: isize) {
 }
 pub fn hung(h: isize) -> bool {
     unsafe { IsHungAppWindow(hwnd(h)).as_bool() }
+}
+/// Snap a window: -1 left half, 1 right half, 0 maximize, 2 center 75%.
+pub fn snap(h: isize, side: i8) {
+    unsafe {
+        let w = hwnd(h);
+        if side == 0 {
+            let _ = ShowWindowAsync(w, SW_MAXIMIZE);
+            return;
+        }
+        let m = MonitorFromWindow(w, MONITOR_DEFAULTTONEAREST);
+        let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+        if !GetMonitorInfoW(m, &mut mi).as_bool() {
+            return;
+        }
+        let rc = mi.rcWork;
+        let (rw, rh) = (rc.right - rc.left, rc.bottom - rc.top);
+        let (x, y, cw, ch) = match side {
+            -1 => (rc.left, rc.top, rw / 2, rh),
+            1 => (rc.left + rw / 2, rc.top, rw - rw / 2, rh),
+            _ => (rc.left + rw / 8, rc.top + rh / 10, rw * 3 / 4, rh * 4 / 5),
+        };
+        let _ = ShowWindowAsync(w, SW_RESTORE);
+        let _ = SetWindowPos(w, None, x, y, cw, ch, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+/// Switch virtual desktop left (-1) or right (1) via Win+Ctrl+Arrow.
+pub fn switch_desktop(dir: i8) {
+    let arrow = if dir < 0 { VK_LEFT } else { VK_RIGHT };
+    let key = |vk: VIRTUAL_KEY, up: bool| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: vk,
+                dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) },
+                ..Default::default()
+            },
+        },
+    };
+    let seq = [key(VK_LWIN, false), key(VK_LCONTROL, false), key(arrow, false), key(arrow, true), key(VK_LCONTROL, true), key(VK_LWIN, true)];
+    unsafe {
+        let _ = SendInput(&seq, size_of::<INPUT>() as i32);
+    }
 }
 /// The process that draws the desktop.
 pub fn is_shell(pid: u32) -> bool {
