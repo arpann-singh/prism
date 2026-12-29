@@ -5,7 +5,7 @@ use smooth_compose::painter::Shared;
 use smooth_compose::Align;
 use smooth_core::agents::Phase;
 use smooth_core::color::{Color, Palette};
-use smooth_core::config::{Ai, Count, Detail, DiskShows, Island};
+use smooth_core::config::{Ai, AppsDock, Count, Detail, DiskShows, Island};
 use smooth_core::date::{countdown, minutes, Date};
 use smooth_core::feeds::Sky;
 use smooth_core::i18n::{plural, span, tr, weekday_short};
@@ -55,6 +55,14 @@ impl<'a, 'p> Flow<'_, 'a, 'p> {
 }
 
 pub fn size(st: &State, sh: &Shared, ctx: Ctx, i: Island) -> (f32, f32) {
+    if i == Island::Apps && matches!(st.cfg.bar.apps_dock, AppsDock::Left | AppsDock::Right) {
+        let tasks = st.tasks_on(ctx.monitor);
+        let n = tasks.len().min(ctx.apps);
+        let slot_h = slot_width(st);
+        let more = if n < tasks.len() { SLOT } else { 0.0 };
+        let h = (10.0 + SLOT + n as f32 * slot_h + more).ceil();
+        return (if st.cfg.bar.compact { 38.0 } else { 44.0 }, h);
+    }
     let h = if i == Island::Pill {
         pill_height(st)
     } else if st.cfg.bar.compact {
@@ -573,6 +581,33 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
     let icon = st.cfg.bar.icon_size;
     let slot_w = slot_width(st);
     let two_row = st.cfg.bar.two_row_apps;
+    if matches!(st.cfg.bar.apps_dock, AppsDock::Left | AppsDock::Right) {
+        if let Some(ui) = f.ui.as_deref_mut() {
+            let a = ui.p.area();
+            let mut y = a.y + 5.0;
+            let start_r = rect(a.x, y, a.w, SLOT).center(36.0, 32.0);
+            ui.out.sprites.push(Sprite { key: START.into(), r: start_r.center(icon, icon), draw: Drawn::Mark, magnify: true });
+            let s = ui.spot(start_r, tr("Start"), 11.0, Act::Toggle(What::Start));
+            s.alt = Act::Open(What::Menu(Menu::Power));
+            s.pic = Some(START.into());
+            y += SLOT;
+            let tasks = st.tasks_on(ctx.monitor);
+            let n = tasks.len().min(ctx.apps);
+            let start = st.apps_scroll.min(tasks.len().saturating_sub(n));
+            for t in &tasks[start..start + n] {
+                let r = rect(a.x, y, a.w, slot_w).center(a.w - 4.0, slot_w - 2.0);
+                draw_app_tile(ui, st, c, t, r, icon, false);
+                y += slot_w;
+            }
+            if n < tasks.len() {
+                let mr = rect(a.x, y, a.w, SLOT);
+                let alert = tasks.iter().enumerate().any(|(idx, t)| (idx < start || idx >= start + n) && st.alert(t));
+                ui.p.icon(g::MORE, mr, 16.0, if alert { c.warn } else { c.dim });
+                ui.spot(mr.center(36.0, 32.0), tr("More apps"), 11.0, Act::Toggle(What::Widget(Island::Apps)));
+            }
+        }
+        return;
+    }
     f.gap(5.0);
     f.add(SLOT, |ui, r| {
         let a = r.center(36.0, 32.0);

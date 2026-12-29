@@ -58,6 +58,7 @@ choice!(Units { Celsius, Fahrenheit });
 choice!(Size { Normal, Small, Large, Larger });
 choice!(Engine { Google, DuckDuckGo, Bing, Brave });
 choice!(DiscordFilter { All, Mentions, Quiet });
+choice!(AppsDock { Inline, Stacked, Top, Left, Right });
 
 impl Size {
     pub fn factor(self) -> f32 {
@@ -212,6 +213,7 @@ pub struct Bar {
     pub compact: bool,
     pub apps_priority: bool,
     pub two_row_apps: bool,
+    pub apps_dock: AppsDock,
     pub custom_cmd: String,
     pub custom_label: String,
     pub disk: DiskShows,
@@ -386,6 +388,7 @@ impl Default for Bar {
             compact: false,
             apps_priority: true,
             two_row_apps: false,
+            apps_dock: AppsDock::Inline,
             custom_cmd: String::new(),
             custom_label: String::new(),
             disk: DiskShows::Free,

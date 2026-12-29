@@ -3,7 +3,7 @@ use crate::state::State;
 use crate::ui::Ctx;
 use crate::views::bar;
 use smooth_compose::painter::Shared;
-use smooth_core::config::{Edge, Island};
+use smooth_core::config::{AppsDock, Edge, Island};
 use smooth_core::layout::{fit_apps, grow, row, Item, Placed};
 use smooth_core::{rect, Rect};
 use std::cmp::Ordering;
@@ -18,31 +18,56 @@ pub const STRIP: f32 = bar::PILL_H + MARGIN * 2.0 - 4.0;
 pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f32, f32))>) -> Vec<(Island, Rect)> {
     let order = &st.cfg.bar.order;
     let mid = order.iter().position(|i| *i == Island::Pill).unwrap_or(0);
-    let mut items: Vec<_> = order.iter().map(|i| Item { kind: *i, w: if *i == Island::Apps { 0.0 } else { bar::size(st, sh, *ctx, *i).0 } }).collect();
+    let dock = st.cfg.bar.apps_dock;
+    let detached = dock != AppsDock::Inline && order.contains(&Island::Apps);
+    let mut items: Vec<_> = order
+        .iter()
+        .filter(|i| !(detached && **i == Island::Apps))
+        .map(|i| Item { kind: *i, w: if *i == Island::Apps { 0.0 } else { bar::size(st, sh, *ctx, *i).0 } })
+        .collect();
     // Keep the user's position in the order even when all favourite apps are closed.
     items.retain(|i| i.kind != Island::Tray || i.w > 0.0);
-    // The apps take what the others leave.
     let tasks = st.tasks_on(ctx.monitor);
     let n = tasks.len();
     let slot_w = bar::slot_width(st);
-    let target = if st.cfg.bar.apps_priority {
-        tasks.iter().filter(|t| t.pinned).count().max(n.min(4))
-    } else {
-        n.min(4)
-    };
     let two_row = st.cfg.bar.two_row_apps;
-    loop {
-        let others: f32 = items.iter().filter(|i| i.kind != Island::Apps).map(|i| i.w + GAP).sum();
-        let (least, room) = (10.0 + bar::SLOT, ctx.w - MARGIN * 2.0 - others);
-        let cols_fit = fit_apps(if two_row { n.div_ceil(2) } else { n }, slot_w, least, room);
-        ctx.apps = if two_row { (cols_fit * 2).min(n) } else { cols_fit };
-        if ctx.apps >= target && room >= least {
-            break;
+    if detached {
+        let avail = match dock {
+            AppsDock::Left | AppsDock::Right => ctx.h - MARGIN * 2.0 - 120.0,
+            _ => ctx.w - MARGIN * 2.0,
+        };
+        let cols_fit = fit_apps(if two_row && !matches!(dock, AppsDock::Left | AppsDock::Right) { n.div_ceil(2) } else { n }, slot_w, 10.0 + bar::SLOT, avail);
+        ctx.apps = if two_row && !matches!(dock, AppsDock::Left | AppsDock::Right) { (cols_fit * 2).min(n) } else { cols_fit };
+        // Ensure widgets also fit on the main bar without dropping Apps.
+        loop {
+            let others: f32 = items.iter().map(|i| i.w + GAP).sum();
+            if others <= ctx.w - MARGIN * 2.0 + GAP {
+                break;
+            }
+            let far = |i: &Item<Island>| order.iter().position(|o| *o == i.kind).unwrap_or(mid).abs_diff(mid);
+            let Some(out) = items.iter().filter(|i| !i.kind.fixed()).max_by_key(|i| far(i)).map(|i| i.kind) else { break };
+            items.retain(|i| i.kind != out);
         }
-        // Too tight: apps matter more than the widgets, and those furthest from the pill go first.
-        let far = |i: &Item<Island>| order.iter().position(|o| *o == i.kind).unwrap_or(mid).abs_diff(mid);
-        let Some(out) = items.iter().filter(|i| !i.kind.fixed()).max_by_key(|i| far(i)).map(|i| i.kind) else { break };
-        items.retain(|i| i.kind != out);
+    } else {
+        // The apps take what the others leave.
+        let target = if st.cfg.bar.apps_priority {
+            tasks.iter().filter(|t| t.pinned).count().max(n.min(4))
+        } else {
+            n.min(4)
+        };
+        loop {
+            let others: f32 = items.iter().filter(|i| i.kind != Island::Apps).map(|i| i.w + GAP).sum();
+            let (least, room) = (10.0 + bar::SLOT, ctx.w - MARGIN * 2.0 - others);
+            let cols_fit = fit_apps(if two_row { n.div_ceil(2) } else { n }, slot_w, least, room);
+            ctx.apps = if two_row { (cols_fit * 2).min(n) } else { cols_fit };
+            if ctx.apps >= target && room >= least {
+                break;
+            }
+            // Too tight: apps matter more than the widgets, and those furthest from the pill go first.
+            let far = |i: &Item<Island>| order.iter().position(|o| *o == i.kind).unwrap_or(mid).abs_diff(mid);
+            let Some(out) = items.iter().filter(|i| !i.kind.fixed()).max_by_key(|i| far(i)).map(|i| i.kind) else { break };
+            items.retain(|i| i.kind != out);
+        }
     }
     for i in items.iter_mut().filter(|i| i.kind == Island::Apps) {
         i.w = bar::size(st, sh, *ctx, Island::Apps).0;
@@ -82,13 +107,32 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
         // Panels grow away from the edge.
         (p.kind, rect(p.x, if bottom { line + rest / 2.0 - h } else { line - rest / 2.0 }, p.w, h))
     };
-    placed.into_iter().map(place).collect()
+    let mut out: Vec<(Island, Rect)> = placed.into_iter().map(place).collect();
+    if detached {
+        let (aw, ah) = bar::size(st, sh, *ctx, Island::Apps);
+        let r = match dock {
+            AppsDock::Stacked => {
+                let y = if bottom { ctx.h - MARGIN - bar::PILL_H - GAP - ah } else { MARGIN + bar::PILL_H + GAP };
+                rect(((ctx.w - aw) / 2.0).round(), y, aw, ah)
+            }
+            AppsDock::Top => {
+                let y = if bottom { MARGIN } else { ctx.h - MARGIN - ah };
+                rect(((ctx.w - aw) / 2.0).round(), y, aw, ah)
+            }
+            AppsDock::Left => rect(MARGIN, ((ctx.h - ah) / 2.0).round(), aw, ah),
+            AppsDock::Right => rect(ctx.w - MARGIN - aw, ((ctx.h - ah) / 2.0).round(), aw, ah),
+            AppsDock::Inline => unreachable!(),
+        };
+        out.push((Island::Apps, r));
+    }
+    out
 }
 
 /// Keep the whole row clear, even when a notification makes the pill taller.
 pub fn popover(st: &State, ctx: Ctx, from: Rect, size: (f32, f32)) -> Rect {
     let gap = if st.cfg.bar.magnify { 16.0 } else { 10.0 };
-    let inset = MARGIN + bar::pill_height(st) + gap;
+    let extra = if st.cfg.bar.apps_dock == AppsDock::Stacked { bar::H + GAP } else { 0.0 };
+    let inset = MARGIN + bar::pill_height(st) + gap + extra;
     let w = size.0.min((ctx.w - 2.0 * MARGIN).max(1.0));
     let h = size.1.min((ctx.h - inset - MARGIN).max(1.0));
     let x = (from.cx() - w / 2.0).clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));

@@ -279,6 +279,11 @@ fn rows(l: &mut List, p: Page) {
                 l.pick(tr("On the disk island"), "", picks!(cfg.bar.disk, bar.disk; tr("Free space") => DiskShows::Free, tr("Activity") => DiskShows::Activity));
             }
             l.section(tr("Apps"));
+            l.pick(
+                "Apps dock place",
+                "Separate applications from the widgets bar",
+                picks!(cfg.bar.apps_dock, bar.apps_dock; "Inline" => AppsDock::Inline, "Above bar" => AppsDock::Stacked, "Top" => AppsDock::Top, "Left" => AppsDock::Left, "Right" => AppsDock::Right),
+            );
             l.toggle("Protect pinned apps", "Keep all pinned apps visible when other widgets are enabled", cfg.bar.apps_priority, |c| c.bar.apps_priority ^= true);
             l.toggle("Two-row pinned apps", "Stack pinned apps in 2 compact rows inside the bar", cfg.bar.two_row_apps, |c| c.bar.two_row_apps ^= true);
             l.toggle(tr("Middle-click to close an app"), tr("Closes all its windows instead of opening a new one"), cfg.bar.middle_click_closes, |c| c.bar.middle_click_closes ^= true);
