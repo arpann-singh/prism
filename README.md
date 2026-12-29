@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/banner.webp" width="100%" alt="Prism: floating glass islands, Start, Home panel and custom setup"></p>
+<p align="center"><img src="docs/images/prism-banner.webp" width="100%" alt="Prism: floating glass islands, Start, Home panel and custom setup"></p>
 <h1 align="center">Prism</h1>
 <p align="center">A fast, native Rust glass shell for Windows 11, maintained by <a href="https://github.com/arpann-singh">arpann-singh</a>.</p>
 <p align="center"><a href="https://github.com/arpann-singh/prism/releases/latest">Download prism.exe</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/DESIGN.md">Architecture</a></p>
@@ -7,7 +7,7 @@ Prism replaces the Windows 11 Taskbar, Start menu, `Alt+Tab` window switcher, `W
 
 > **Safe trial & taskbar guard:** Run `prism.exe --try` to test Prism alongside your normal Windows taskbar with zero system changes. In full mode, a tiny guard process automatically restores your Windows taskbar if Prism ever exits or is killed (or run `prism.exe --restore`).
 
-![Dark theme: quick settings, home panel and Start above the bar](docs/images/dark.jpg)
+![Dark theme: quick settings, home panel and Start above the bar](docs/images/prism-dark-theme.jpg)
 
 ---
 
@@ -15,15 +15,15 @@ Prism replaces the Windows 11 Taskbar, Start menu, `Alt+Tab` window switcher, `W
 
 | Custom 4-Step Animated Setup Wizard | Home Panel & Greeting Glance |
 |---|---|
-| ![4-step animated setup wizard with live mini-bar preview](docs/images/setup.png) | ![Home panel with greeting glance, music, timer, stash, to-dos and calendar](docs/images/home-panel.png) |
+| ![4-step animated setup wizard with live mini-bar preview](docs/images/prism-setup-wizard.png) | ![Home panel with greeting glance, music, timer, stash, to-dos and calendar](docs/images/prism-home-panel.png) |
 
 | Bar & Applications Dock Settings | Discord & Antigravity Alert Settings |
 |---|---|
-| ![Bar and Applications dock settings](docs/images/settings-bar.png) | ![Discord and Antigravity alert settings](docs/images/settings-alerts.png) |
+| ![Bar and Applications dock settings](docs/images/prism-bar-settings.png) | ![Discord and Antigravity alert settings](docs/images/prism-discord-antigravity-settings.png) |
 
 | Light Theme & Weather | Clipboard History (`Win+V`) & Screenshot Stash |
 |---|---|
-| ![Light theme: weather, home panel and Start](docs/images/light.jpg) | ![Clipboard list and screenshot preview in the pill](docs/images/clipboard.jpg) |
+| ![Light theme: weather, home panel and Start](docs/images/prism-light-theme.jpg) | ![Clipboard list and screenshot preview in the pill](docs/images/prism-clipboard-stash.jpg) |
 
 ---
 
