@@ -1648,12 +1648,15 @@ impl App {
         let island = match &what {
             What::Widget(i) => *i,
             What::Weather | What::Quick(_) => Island::Status,
-            What::Start if self.st.cfg.bar.floating_panels => Island::Apps,
+            What::Start if self.st.cfg.bar.floating_panels || self.st.cfg.bar.apps_dock != smooth_core::config::AppsDock::Inline => Island::Apps,
             What::Windows(_) => Island::Apps,
             _ => Island::Pill,
         };
         let from = from.or_else(|| {
             let s = self.screen(monitor)?;
+            if matches!(what, What::Start) && self.st.cfg.bar.apps_dock != smooth_core::config::AppsDock::Inline {
+                return s.island(Island::Apps).or_else(|| s.island(Island::Pill));
+            }
             if !self.st.cfg.bar.floating_panels || crate::overlay::panel_owner(&what).is_none() {
                 return s.island(island).or_else(|| s.island(Island::Pill));
             }
