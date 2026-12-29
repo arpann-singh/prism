@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/images/banner.webp" width="100%" alt="Prism: floating glass islands and dynamic center pill over Windows 11 wallpapers"></p>
 <h1 align="center">Prism</h1>
-<p align="center">A fast, native Rust glass shell for Windows 11 — custom fork of <a href="https://github.com/fursonek/smooth">Smooth</a>, maintained by <a href="https://github.com/arpann-singh">arpann-singh</a>.</p>
+<p align="center">A fast, native Rust glass shell for Windows 11, maintained by <a href="https://github.com/arpann-singh">arpann-singh</a>.</p>
 <p align="center"><a href="https://github.com/arpann-singh/prism/releases/latest">Download prism.exe</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/DESIGN.md">Architecture</a></p>
 
 Prism replaces the Windows 11 Taskbar, Start menu, `Alt+Tab` window switcher, `Win+V` clipboard, and Quick Settings with a lightweight, native Rust shell rendered directly by the Windows **DirectComposition** compositor. No browser engine, no Electron, no telemetry, and no background account required.
@@ -122,7 +122,7 @@ prism.exe --restore     # Emergency restore of the Windows taskbar
 prism.exe --uninstall   # Cleanly uninstall Prism
 ```
 
-Settings and local data live in `%LOCALAPPDATA%\Prism\config.toml` (with upstream `fursonek/smooth` auto-updates disabled in this fork).
+Settings and local data live in `%LOCALAPPDATA%\Prism\config.toml`.
 
 ### Building from Source
 Requires Windows 11 (x64), [Rust](https://rustup.rs) (1.90+), and the Visual Studio C++ Build Tools:
@@ -148,9 +148,9 @@ cargo build -p smooth-shell --release        # Full LTO release build -> target\
 
 ---
 
-## Licence & Attribution
+## Licence
 
-- **Prism** is free software under the [GNU GPL v3.0](LICENSE) (`GPL-3.0-only`), forked from [fursonek/smooth](https://github.com/fursonek/smooth) and maintained by [arpann-singh](https://github.com/arpann-singh).
+- **Prism** is free software under the [GNU GPL v3.0](LICENSE) (`GPL-3.0-only`), maintained by [arpann-singh](https://github.com/arpann-singh).
 - `motion`, `shapes`, and `compose` crates are dual-licensed under **MIT or Apache-2.0**.
 - Weather data by [Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 - Independent open-source project, not affiliated with or endorsed by Microsoft or Discord.
