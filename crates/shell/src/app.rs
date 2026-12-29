@@ -616,8 +616,8 @@ impl App {
             }
             Tick::Haul => self.haul(),
             Tick::Look => {
-                self.look_around();
                 self.check_dock_hover();
+                self.look_around();
                 let ms = if self.st.cfg.bar.dock_hover_swap && self.st.cfg.bar.apps_dock != smooth_core::config::AppsDock::Inline { 180 } else { 2000 };
                 self.after(Tick::Look, ms);
             }
@@ -1568,20 +1568,32 @@ impl App {
         let (cx, cy) = self.pointer();
         let Some(s) = self.screens.iter().find(|s| cx >= s.m.x && cx < s.m.x + s.m.w && cy >= s.m.y && cy < s.m.y + s.m.h) else { return };
         let m = &s.m;
+        let id = m.id;
         let scale = s.scale.max(1.0);
         let px = (cx - m.x) as f32 / scale;
         let py = (cy - m.y) as f32 / scale;
         let mw = m.w as f32 / scale;
         let mh = m.h as f32 / scale;
         let bottom = self.st.cfg.bar.edge == Edge::Bottom;
-        let edge_px = 42.0;
-        let want = match self.st.cfg.bar.apps_dock {
-            AppsDock::Left if px <= edge_px => Some(true),
-            AppsDock::Right if px >= mw - edge_px => Some(true),
-            AppsDock::Top if bottom && py <= edge_px || !bottom && py >= mh - edge_px => Some(true),
-            AppsDock::Stacked if bottom && (mh - 102.0..=mh - 52.0).contains(&py) || !bottom && (52.0..=102.0).contains(&py) => Some(true),
-            _ if bottom && py >= mh - 48.0 || !bottom && py <= 48.0 => Some(false),
-            _ => None,
+        let trigger = if self.st.dock_active { 60.0 } else { 18.0 };
+        let on_dock = match self.st.cfg.bar.apps_dock {
+            AppsDock::Left => px <= trigger,
+            AppsDock::Right => px >= mw - trigger,
+            AppsDock::Top => if bottom { py <= trigger } else { py >= mh - trigger },
+            AppsDock::Stacked => if bottom { (mh - 102.0..=mh - 52.0).contains(&py) } else { (52.0..=102.0).contains(&py) },
+            AppsDock::Inline => false,
+        };
+        let on_bar = if bottom { py >= mh - 50.0 } else { py <= 50.0 };
+        let want = if on_dock {
+            self.revealed = Some(id);
+            Some(true)
+        } else if on_bar || self.st.dock_active {
+            if on_bar {
+                self.revealed = Some(id);
+            }
+            Some(false)
+        } else {
+            None
         };
         if let Some(active) = want {
             if self.st.dock_active != active {
@@ -1622,7 +1634,7 @@ impl App {
         self.depth(s).is_some_and(|d| (d as f32) <= (6.0 * s.scale).max(4.0))
     }
     fn near(&self, s: &Overlay) -> bool {
-        self.depth(s).is_some_and(|d| (d as f32) < 80.0 * s.scale)
+        self.st.dock_active || self.depth(s).is_some_and(|d| (d as f32) < 80.0 * s.scale)
     }
 
     fn power(&mut self) -> bool {
