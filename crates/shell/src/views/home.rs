@@ -76,7 +76,17 @@ pub fn draw(ui: &mut Ui) {
     ui.right(&time, head.cut_right(w), 30.0, 600, c.text);
     head.cut_right(10.0);
     ui.text(&greeting(st), rect(head.x, head.y + 2.0, head.w, 26.0), 19.0, 600, c.text);
-    ui.text(&capital(&long_date(st.today())), rect(head.x, head.y + 28.0, head.w, 18.0), 12.5, 400, c.dim);
+    let mut sub = capital(&long_date(st.today()));
+    if st.cfg.home.greeting_stats {
+        let pending = st.todos.iter().filter(|t| !t.done).count();
+        if pending > 0 {
+            sub.push_str(&format!(" · {pending} todo"));
+        }
+        if st.pomo_cycles > 0 {
+            sub.push_str(&format!(" · {} focus", st.pomo_cycles));
+        }
+    }
+    ui.text(&sub, rect(head.x, head.y + 28.0, head.w, 18.0), 12.5, 400, c.dim);
 
     if h.media && st.track.is_some() {
         media(ui, a.cut_top(116.0));

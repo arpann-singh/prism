@@ -655,6 +655,24 @@ fn pill(f: &mut Flow, st: &State) {
             f.add(8.0, |ui, r| ui.p.circle(r.cx(), r.cy(), 3.5, c.accent));
             f.gap(9.0);
             f.text(&greeting(st), 13.5, 600, c.text);
+            if st.cfg.home.greeting_stats {
+                let pending = st.todos.iter().filter(|t| !t.done).count();
+                let alerts = st.notes.len();
+                let mut extra = Vec::new();
+                if pending > 0 {
+                    extra.push(format!("{pending} todo"));
+                }
+                if alerts > 0 {
+                    extra.push(format!("{alerts} alerts"));
+                }
+                if st.pomo_cycles > 0 {
+                    extra.push(format!("{} focus", st.pomo_cycles));
+                }
+                if !extra.is_empty() {
+                    f.gap(8.0);
+                    f.text(&format!("· {}", extra.join(" · ")), 12.0, 400, c.dim);
+                }
+            }
             f.gap(20.0);
         }
         Pill::DiscordVoice => {

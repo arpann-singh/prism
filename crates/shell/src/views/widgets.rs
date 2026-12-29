@@ -20,7 +20,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
     let max = ctx.h - 90.0;
     match w {
         What::Weather => (400.0, 376.0),
-        What::DiscordCall => (316.0, 260.0),
+        What::DiscordCall => (330.0, if st.discord_unread() > 0 { 304.0 } else { 264.0 }),
         What::Windows(id) => {
             let n = st.windows_on(id, ctx.monitor).len().max(1);
             let cols = n.min(4) as f32;
@@ -39,8 +39,10 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
             Island::ScreenTime => (350.0, PAD * 2.0 + 40.0 + 60.0 + 118.0 + 8.0 + 6.0 * 38.0),
             Island::Wallpaper => (440.0, 460.0f32.min(max)),
             Island::Apps => {
-                let n = st.tasks_on(ctx.monitor).len().saturating_sub(ctx.apps).max(1);
-                (n.min(5) as f32 * 84.0 + 24.0, (n.div_ceil(5) as f32 * 86.0 + 24.0).min(max))
+                let n = st.tasks_on(ctx.monitor).len().max(1);
+                let cols = n.min(5).max(3) as f32;
+                let rows = n.div_ceil(5).min(4) as f32;
+                (cols * 86.0 + 36.0, (rows * 88.0 + 68.0).min(max))
             }
             _ => (300.0, 200.0),
         },
@@ -174,17 +176,31 @@ pub fn draw(ui: &mut Ui, w: &What) {
         }
         Island::Apps => {
             let tasks = st.tasks_on(ui.ctx.monitor);
-            let rest = &tasks[ui.ctx.apps.min(tasks.len())..];
-            for (n, t) in rest.iter().enumerate() {
-                let r = rect(12.0 + (n % 5) as f32 * 84.0, 12.0 + (n / 5) as f32 * 86.0, 84.0, 86.0).inset(2.0, 2.0);
+            let running = tasks.iter().filter(|t| !t.windows.is_empty()).count();
+            title(ui, &mut a, "Applications", &format!("{} total · {} running", tasks.len(), running));
+            for (n, t) in tasks.iter().take(20).enumerate() {
+                let col_i = (n % 5) as f32;
+                let row_i = (n / 5) as f32;
+                let r = rect(a.x + col_i * 86.0, a.y + row_i * 88.0, 84.0, 84.0).inset(2.0, 2.0);
+                let on = t.windows.contains(&st.active);
+                if on {
+                    ui.p.fill(r, 12.0, c.accent.alpha(0.16));
+                } else {
+                    ui.card(r);
+                }
                 let name = st.app_name(&t.id);
-                let s = ui.spot(r, &name, 14.0, Act::App(t.id.clone()));
+                let s = ui.spot(r, &name, 12.0, Act::App(t.id.clone()));
                 s.alt = Act::Open(What::Menu(Menu::App(t.id.clone())));
                 ui.picture(&IconRef::App(t.id.clone()), rect(r.cx() - 18.0, r.y + 12.0, 36.0, 36.0));
-                ui.center(&name, rect(r.x + 4.0, r.bottom() - 26.0, r.w - 8.0, 18.0), 11.5, 400, c.text);
+                if t.windows.len() > 1 {
+                    ui.right(&format!("{}w", t.windows.len()), rect(r.x + 4.0, r.y + 4.0, r.w - 10.0, 14.0), 10.0, 600, c.dim);
+                } else if t.pinned {
+                    ui.p.icon(g::PIN, rect(r.right() - 16.0, r.y + 4.0, 12.0, 12.0), 9.0, c.faint);
+                }
+                ui.center(&name, rect(r.x + 4.0, r.bottom() - 24.0, r.w - 8.0, 18.0), 11.0, if on { 600 } else { 400 }, c.text);
                 if !t.windows.is_empty() {
-                    let col = if st.alert(t) { c.warn } else { c.accent };
-                    ui.p.fill(rect(r.cx() - 3.0, r.y + 51.0, 6.0, 3.0), 1.5, col);
+                    let col = if st.alert(t) { c.warn } else if on { c.accent } else { c.dim };
+                    ui.p.fill(rect(r.cx() - 6.0, r.y + 51.0, 12.0, 3.0), 1.5, col);
                 }
             }
         }
@@ -228,12 +244,27 @@ fn discord_call(ui: &mut Ui, mut a: Rect) {
     let (st, c) = (ui.st, ui.c);
     let status = match &st.discord_rpc {
         Some(u) => format!("RPC: {u}"),
-        None if st.discord_in_voice() => "Live".into(),
+        None if st.discord_in_voice() => "Mic Live".into(),
         None => "Standby".into(),
     };
-    title(ui, &mut a, "Discord Call", &status);
-    let mut foot = a.cut_bottom(38.0);
-    a.cut_bottom(10.0);
+    let mut head = a.cut_top(26.0);
+    a.cut_top(6.0);
+    ui.icon_button(head.cut_right(28.0).center(24.0, 24.0), g::WINDOW, "Focus Discord", Act::DiscordFocus);
+    let sw = ui.p.measure(&status, 12.0, 400) + 8.0;
+    ui.right(&status, head.cut_right(sw), 12.0, 400, if st.discord_in_voice() { c.good } else { c.dim });
+    ui.text("Discord Call", head, 15.0, 600, c.text);
+
+    let foot = a.cut_bottom(38.0);
+    a.cut_bottom(8.0);
+    if let Some(note) = st.notes.iter().rfind(|n| n.app.to_ascii_lowercase().contains("discord") || n.aumid.to_ascii_lowercase().contains("discord")) {
+        let nr = a.cut_bottom(34.0);
+        a.cut_bottom(6.0);
+        ui.card(nr);
+        let q = nr.inset(10.0, 0.0);
+        let msg = if note.title.is_empty() { note.body.clone() } else { format!("{}: {}", note.title, note.body) };
+        ui.text(&msg, q, 11.5, 400, c.text);
+        ui.spot(nr, "Open Discord", 10.0, Act::DiscordFocus);
+    }
     ui.p.fill(a, 14.0, c.card);
     if let Some(hwnd) = st.discord_hwnd() {
         ui.out.thumbs.push((hwnd, a.inset(3.0, 3.0)));
