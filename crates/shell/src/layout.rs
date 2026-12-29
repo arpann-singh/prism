@@ -123,7 +123,13 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
             AppsDock::Right => rect(ctx.w - MARGIN - aw, ((ctx.h - ah) / 2.0).round(), aw, ah),
             AppsDock::Inline => unreachable!(),
         };
-        out.push((Island::Apps, r));
+        if st.cfg.bar.dock_hover_swap {
+            if st.dock_active {
+                return vec![(Island::Apps, r)];
+            }
+        } else {
+            out.push((Island::Apps, r));
+        }
     }
     out
 }

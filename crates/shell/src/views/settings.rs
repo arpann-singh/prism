@@ -284,6 +284,9 @@ fn rows(l: &mut List, p: Page) {
                 "Separate applications from the widgets bar",
                 picks!(cfg.bar.apps_dock, bar.apps_dock; "Inline" => AppsDock::Inline, "Above bar" => AppsDock::Stacked, "Top" => AppsDock::Top, "Left" => AppsDock::Left, "Right" => AppsDock::Right),
             );
+            if cfg.bar.apps_dock != AppsDock::Inline {
+                l.toggle("Swap dock & widgets on hover", "Show only the Apps dock when hovering its side, and only widgets otherwise", cfg.bar.dock_hover_swap, |c| c.bar.dock_hover_swap ^= true);
+            }
             l.toggle("Protect pinned apps", "Keep all pinned apps visible when other widgets are enabled", cfg.bar.apps_priority, |c| c.bar.apps_priority ^= true);
             l.toggle("Two-row pinned apps", "Stack pinned apps in 2 compact rows inside the bar", cfg.bar.two_row_apps, |c| c.bar.two_row_apps ^= true);
             l.toggle(tr("Middle-click to close an app"), tr("Closes all its windows instead of opening a new one"), cfg.bar.middle_click_closes, |c| c.bar.middle_click_closes ^= true);

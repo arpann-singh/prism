@@ -453,6 +453,7 @@ pub struct State {
     pub apps_scroll: usize,
     pub agy_active: Option<String>,
     pub discord_rpc: Option<String>,
+    pub dock_active: bool,
 }
 
 impl State {
@@ -539,6 +540,7 @@ impl State {
             apps_scroll: 0,
             agy_active: None,
             discord_rpc: None,
+            dock_active: false,
         }
     }
     pub fn today(&self) -> Date {

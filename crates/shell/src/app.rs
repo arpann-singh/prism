@@ -617,7 +617,9 @@ impl App {
             Tick::Haul => self.haul(),
             Tick::Look => {
                 self.look_around();
-                self.after(Tick::Look, 2000);
+                self.check_dock_hover();
+                let ms = if self.st.cfg.bar.dock_hover_swap && self.st.cfg.bar.apps_dock != smooth_core::config::AppsDock::Inline { 180 } else { 2000 };
+                self.after(Tick::Look, ms);
             }
             Tick::Cover => taskbar::cover_again(),
             Tick::Tip => self.show_tip(),
@@ -1555,6 +1557,40 @@ impl App {
             }
         }
     }
+    fn check_dock_hover(&mut self) {
+        use smooth_core::config::{AppsDock, Edge};
+        if !self.st.cfg.bar.dock_hover_swap || self.st.cfg.bar.apps_dock == AppsDock::Inline {
+            return;
+        }
+        if self.panel() == Some(&What::Start) {
+            return;
+        }
+        let (cx, cy) = self.pointer();
+        let Some(s) = self.screens.iter().find(|s| cx >= s.m.x && cx < s.m.x + s.m.w && cy >= s.m.y && cy < s.m.y + s.m.h) else { return };
+        let m = &s.m;
+        let scale = s.scale.max(1.0);
+        let px = (cx - m.x) as f32 / scale;
+        let py = (cy - m.y) as f32 / scale;
+        let mw = m.w as f32 / scale;
+        let mh = m.h as f32 / scale;
+        let bottom = self.st.cfg.bar.edge == Edge::Bottom;
+        let edge_px = 42.0;
+        let want = match self.st.cfg.bar.apps_dock {
+            AppsDock::Left if px <= edge_px => Some(true),
+            AppsDock::Right if px >= mw - edge_px => Some(true),
+            AppsDock::Top if bottom && py <= edge_px || !bottom && py >= mh - edge_px => Some(true),
+            AppsDock::Stacked if bottom && (mh - 102.0..=mh - 52.0).contains(&py) || !bottom && (52.0..=102.0).contains(&py) => Some(true),
+            _ if bottom && py >= mh - 48.0 || !bottom && py <= 48.0 => Some(false),
+            _ => None,
+        };
+        if let Some(active) = want {
+            if self.st.dock_active != active {
+                self.st.dock_active = active;
+                self.dirty |= topic::ALL;
+            }
+        }
+    }
+
     /// Has the pill something to say that is worth coming out for? Over a video only the volume is.
     fn news(&self, full: bool) -> bool {
         let (st, now) = (&self.st, Instant::now());
@@ -1645,6 +1681,11 @@ impl App {
             Some(p) => p.monitor,
             None => self.here(),
         });
+        if matches!(what, What::Start) && self.st.cfg.bar.dock_hover_swap && self.st.cfg.bar.apps_dock != smooth_core::config::AppsDock::Inline {
+            self.st.dock_active = true;
+            self.dirty |= topic::ALL;
+            self.arrived();
+        }
         let island = match &what {
             What::Widget(i) => *i,
             What::Weather | What::Quick(_) => Island::Status,
