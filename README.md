@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/images/prism-banner.jpg" width="100%" alt="Prism: floating glass islands and dynamic center pill over Windows 11 wallpapers"></p>
+<p align="center"><img src="docs/images/banner.webp" width="100%" alt="Prism: floating glass islands, Start, Home panel and custom setup"></p>
 <h1 align="center">Prism</h1>
 <p align="center">A fast, native Rust glass shell for Windows 11, maintained by <a href="https://github.com/arpann-singh">arpann-singh</a>.</p>
 <p align="center"><a href="https://github.com/arpann-singh/prism/releases/latest">Download prism.exe</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="docs/DESIGN.md">Architecture</a></p>
