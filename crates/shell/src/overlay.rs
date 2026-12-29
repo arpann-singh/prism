@@ -385,6 +385,17 @@ impl Overlay {
                     if first || !self.side.shows(*i) {
                         c.stow()?;
                         s.glass.show()?;
+                    } else if *i == Island::Apps && st.cfg.bar.apps_dock != smooth_core::config::AppsDock::Inline {
+                        use smooth_core::config::AppsDock;
+                        let (dx, dy) = match st.cfg.bar.apps_dock {
+                            AppsDock::Left => (-76.0 * self.scale, 0.0),
+                            AppsDock::Right => (76.0 * self.scale, 0.0),
+                            AppsDock::Top => (0.0, if st.cfg.bar.edge == Edge::Bottom { -76.0 } else { 76.0 } * self.scale),
+                            AppsDock::Stacked | AppsDock::Inline => (0.0, if st.cfg.bar.edge == Edge::Bottom { 76.0 } else { -76.0 } * self.scale),
+                        };
+                        s.glass.show()?;
+                        let _ = s.page.emerge(&cx, r.w / 2.0, Duration::ZERO);
+                        let _ = c.enter(Away { x: dx, y: dy, scale: 0.42 }, motion.emerge(1.0), Duration::ZERO, motion.content_out());
                     } else {
                         s.glass.pop_in(px(*r, self.scale).center_point(), motion.popover())?;
                     }
