@@ -1,0 +1,38 @@
+# Prism Roadmap & Enhancement Ideas
+
+A living checklist of planned enhancements, add-ons, and power-user features for **Prism**.
+
+---
+
+## 1. Productivity & Window Management
+- [ ] **1-Click Workspace Profiles:** Save favorite app + window-snap layouts (*Dev*, *Gaming*, *Study*) and launch/arrange them in one click from Start.
+- [ ] **Screenshot OCR (Copy Text from Images):** Use Windows' built-in `Windows.Media.Ocr` API inside the Stash / Screenshot preview to copy text from any screenshot offline.
+- [ ] **Quick-Note Floating Scratchpad:** Persistent sticky note inside the Home panel (`Ctrl+Shift+N`) for fast jotting without opening another app.
+- [ ] **Always-on-Top / PiP Window Pin:** Pin any window (video, chat, terminal) as always-on-top directly from `Alt+Tab` or window previews.
+- [ ] **Hot Corners:** Assign actions to screen corners (e.g., top-left = `Alt+Tab`, top-right = `Notifications`, bottom-right = `Show Desktop`).
+
+## 2. Edge-Dock & Bar Polish
+- [ ] **Vertical Dock Magnification:** Smooth pointer magnification wave on **Left** and **Right** vertical Applications docks.
+- [ ] **Dock Auto-Hide Delay:** Configurable delay (`300ms` / `500ms` / `1s`) before the edge dock hides so quick diagonal mouse movements don't dismiss it.
+- [ ] **One-Click Theme Presets:** Built-in look presets in **Settings → Look** (`OLED Dark`, `Frosted Glass`, `Minimalist`, `Vibrant`) + JSON export/import.
+- [ ] **Pinned App Folders / Groups:** Group related pinned apps (*Dev*, *Social*, *Media*) into expandable bar tiles.
+- [ ] **Trackpad / Bar Edge-Swipe Gestures:** Scroll or swipe on the Status/Pill area to switch virtual desktops or adjust screen brightness.
+
+## 3. Hardware, Audio & Privacy
+- [ ] **Bluetooth Device Battery %:** Show battery levels for connected Bluetooth headphones, mice, and controllers in Quick Settings (`Win+A`) and Status.
+- [ ] **Audio Output Quick-Switch:** Middle-click or hover-scroll on the Status volume icon to cycle between Headphones and Speakers instantly.
+- [ ] **Privacy Guard Alert:** Flash an amber ring on the pill whenever a background app accesses your **Camera** or **Microphone**, with 1-click **End Task**.
+- [ ] **Focus Mode App Quiet:** Optionally mute or minimize distracting apps while a Pomodoro Focus session is active.
+
+## 4. Developer & AI Add-Ons
+- [ ] **Git Branch & Dirty-State Island:** Watch a project folder and show the current Git branch + uncommitted file count right on the bar.
+- [ ] **Docker / WSL Quick-Manager:** Extend **Dev Ports** to show running WSL distros or Docker containers with 1-click shell launch or stop.
+- [ ] **Long-Running Build Notifier:** Monitor a build/script and pop a completion toast + chime in the center pill when it finishes.
+- [ ] **In-App Editors for Custom Bangs & Commands:** Add UI rows in **Settings → Search** and **Settings → Bar** to edit `search.bangs` and `bar.custom_cmd` without opening `config.toml`.
+- [ ] **Antigravity Artifact Quick-Viewer:** Surface newly generated Antigravity artifacts and reports in Prism's Stash tab for instant drag-and-drop.
+
+## 5. Discord & Media Enhancements
+- [ ] **Per-App Discord Volume Slider:** Control Discord's volume directly inside the **Discord Call** widget without opening `Win+Ctrl+V`.
+- [ ] **Live Voice Activity Waveform:** Pulsing mic ring / audio wave in `Discord Voice` when voice audio is active.
+- [ ] **Quick Message Box (via Webhook):** Send a quick message straight from the **Discord Call** widget using your configured webhook.
+- [ ] **Full OAuth2 RPC Voice Channel Info:** Extend `discord-ipc-0` to show the active voice channel name and speaker list.
