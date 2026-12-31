@@ -222,6 +222,11 @@ fn rows(l: &mut List, p: Page) {
             });
             l.toggle(tr("Replace the taskbar"), tr("The Windows taskbar hides while this runs"), cfg.general.replace_taskbar, |c| c.general.replace_taskbar ^= true);
             l.toggle(tr("Step aside for games"), tr("Hides the bar in full-screen games. Win and Alt+Tab follow your shortcut settings"), cfg.games.step_aside, |c| c.games.step_aside ^= true);
+            l.toggle("Auto power plan for games", "Switch to High Performance when a game runs, Balanced on exit", cfg.games.auto_power_plan, |c| c.games.auto_power_plan ^= true);
+            l.section("Startup Apps");
+            for (name, on) in crate::install::startup_apps().into_iter().take(8) {
+                l.switch(&name, "Windows startup entry", on, Act::ToggleStartup(name.clone(), !on));
+            }
         }
         Page::Look => {
             l.section("Presets");
@@ -387,6 +392,8 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Screenshots"), tr("They wait in the pill for a moment, to be dragged where you need them"), cfg.alerts.shots, |c| c.alerts.shots ^= true);
             l.toggle("PrtSc Screenshot Menu", "Pressing PrintScreen toggles the Prism Screenshot Menu", cfg.alerts.prtsc_menu, |c| c.alerts.prtsc_menu ^= true);
             l.toggle("Auto-save screenshots", "Save Full Screen & Window captures to Pictures\\Prism Captures", cfg.alerts.shot_autosave, |c| c.alerts.shot_autosave ^= true);
+            l.toggle("Screenshot watermark", "Stamp subtle Prism badge & strip metadata on captures", cfg.alerts.shot_watermark, |c| c.alerts.shot_watermark ^= true);
+            l.toggle("Focus mode quiet", "Silence notification popups while a Focus session is active", cfg.alerts.focus_quiet, |c| c.alerts.focus_quiet ^= true);
             l.toggle("UI chimes", "Play subtle chimes on Focus completion and screenshots", cfg.alerts.chimes, |c| c.alerts.chimes ^= true);
             l.toggle("Privacy guard", "Highlight Status when mic or camera is in use", cfg.alerts.privacy_guard, |c| c.alerts.privacy_guard ^= true);
             l.section("Discord");

@@ -45,6 +45,47 @@ pub fn set_autostart(on: bool) -> Done {
     }
 }
 
+/// All user-level Windows startup entries from `HKCU\...\Run` with their enabled state.
+pub fn startup_apps() -> Vec<(String, bool)> {
+    use windows::Win32::System::Registry::*;
+    let mut out = Vec::new();
+    unsafe {
+        let mut hkey = HKEY::default();
+        if RegOpenKeyExW(HKEY_CURRENT_USER, w!(r"Software\Microsoft\Windows\CurrentVersion\Run"), Some(0), KEY_READ, &mut hkey).is_ok() {
+            let mut idx = 0u32;
+            loop {
+                let mut name_buf = [0u16; 256];
+                let mut name_len = name_buf.len() as u32;
+                let res = RegEnumValueW(hkey, idx, Some(windows::core::PWSTR(name_buf.as_mut_ptr())), &mut name_len, None, None, None, None);
+                if res.0 != 0 {
+                    break;
+                }
+                let name = String::from_utf16_lossy(&name_buf[..name_len as usize]);
+                let off = util::reg_bytes(HKEY_CURRENT_USER, APPROVED, &name).is_some_and(|b| b.first().is_some_and(|v| v & 1 != 0));
+                out.push((name, !off));
+                idx += 1;
+            }
+            let _ = RegCloseKey(hkey);
+        }
+    }
+    out.sort_by_key(|a| a.0.to_ascii_lowercase());
+    out
+}
+
+/// Enable or disable a `HKCU\...\Run` startup entry via Windows `StartupApproved\Run`.
+pub fn set_startup_app(name: &str, on: bool) {
+    use windows::Win32::System::Registry::*;
+    let flag = if on { 2u8 } else { 3u8 };
+    let val = [flag, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    unsafe {
+        let mut hkey = HKEY::default();
+        if RegCreateKeyExW(HKEY_CURRENT_USER, &HSTRING::from(APPROVED), Some(0), None, REG_OPTION_NON_VOLATILE, KEY_SET_VALUE, None, &mut hkey, None).is_ok() {
+            let _ = RegSetValueExW(hkey, &HSTRING::from(name), Some(0), REG_BINARY, Some(&val));
+            let _ = RegCloseKey(hkey);
+        }
+    }
+}
+
 fn folder(var: &str, rest: &str) -> PathBuf {
     PathBuf::from(std::env::var_os(var).unwrap_or_default()).join(rest)
 }

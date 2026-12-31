@@ -415,11 +415,24 @@ pub fn shot(ui: &mut Ui) {
     ui.p.fill(a, 18.0, c.well);
     let mut img_rect = None;
     if let Some(b) = st.icon(&format!("{BIG}{p}")) {
-        let (w, h) = (b.w as f32, b.h as f32);
-        let k = (a.w / w).min(a.h / h).min(2.0);
-        let r = a.center(w * k, h * k);
-        ui.p.image(&b, r, if r.h > a.h - 2.0 && r.w > a.w - 2.0 { 18.0 } else { 6.0 }, 1.0);
-        img_rect = Some(r);
+        let prev = st.shot_compare.then(|| st.stash.items.iter().find(|x| x.id != i.id && x.picture.is_some()).and_then(|x| x.face()).and_then(|fp| st.icon(&format!("{BIG}{fp}")))).flatten();
+        if let Some(pb) = prev {
+            let cols = a.columns(2, 8.0);
+            for (pic, col) in [(pb, cols[0]), (b, cols[1])] {
+                let (w, h) = (pic.w as f32, pic.h as f32);
+                let k = (col.w / w).min(col.h / h).min(2.0);
+                let r = col.center(w * k, h * k);
+                ui.p.image(&pic, r, 10.0, 1.0);
+            }
+            ui.text("Before", cols[0].inset(8.0, 6.0), 11.0, 600, c.dim);
+            ui.text("After", cols[1].inset(8.0, 6.0), 11.0, 600, c.accent);
+        } else {
+            let (w, h) = (b.w as f32, b.h as f32);
+            let k = (a.w / w).min(a.h / h).min(2.0);
+            let r = a.center(w * k, h * k);
+            ui.p.image(&b, r, if r.h > a.h - 2.0 && r.w > a.w - 2.0 { 18.0 } else { 6.0 }, 1.0);
+            img_rect = Some(r);
+        }
     }
     if st.shot_ocr_on {
         if let (Some(r), Some((id, _, words))) = (img_rect, &st.shot_ocr) {
@@ -459,8 +472,12 @@ pub fn shot(ui: &mut Ui) {
     ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::BRUSH, "Extract Palette", Act::ShotPalette(i.id));
     ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::PICTURE, "Share-ready Card", Act::ShotCard(i.id));
     ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::WINDOW, "Pin to Screen", Act::ShotPinScreen(i.id));
+    if st.stash.items.iter().filter(|x| x.picture.is_some()).count() >= 2 {
+        ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::HIDE, "Compare with previous", Act::ShotCompare);
+    }
     ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::CODE, "Copy Markdown", Act::ShotCopyMd(i.id));
     ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::LINK, "Copy Base64 URI", Act::ShotCopyBase64(i.id));
+    ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::GLOBE, "Translate text (OCR)", Act::ShotTranslate(p.into()));
     ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::TEXT, "Copy text (OCR)", Act::OcrCopy(p.into()));
     for (glyph, label, act) in [
         (g::DELETE, tr("Delete"), Act::StashDelete(i.id)),

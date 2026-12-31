@@ -263,6 +263,7 @@ impl App {
         st.battery = power::battery();
         st.claude_ready = crate::install::claude_ready();
         st.autostart = crate::install::autostart();
+        util::thread("shot_cleanup", || os::image::cleanup_old_captures(30));
         let to = Services {
             audio: audio::start(link.post(Msg::Sound)),
             media: media::start(link.post(Msg::Track), link.post(Msg::Players)),
@@ -1063,8 +1064,11 @@ impl App {
                 }
                 self.dirty |= topic::VIEW;
             }
-            Msg::ShotCaptured(px, label) => {
+            Msg::ShotCaptured(mut px, label) => {
                 smooth_platform::keys::mark_snip();
+                if self.st.cfg.alerts.shot_watermark {
+                    os::image::stamp_watermark(&mut px);
+                }
                 if self.st.cfg.alerts.shot_autosave {
                     if let Some(u) = std::env::var_os("USERPROFILE") {
                         let dir = std::path::PathBuf::from(u).join("Pictures").join("Prism Captures");
@@ -1540,6 +1544,12 @@ impl App {
         let game = step_aside_game(self.st.cfg.games.step_aside, self.game, !covered.is_empty(), front_is_game, front_is_shell_overlay);
         if game != self.game {
             self.game = game;
+            if self.st.cfg.games.auto_power_plan {
+                let guid = if game { "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" } else { "381b4222-f694-41f0-9685-ff5bb260df2e" };
+                util::thread("power_plan", move || {
+                    let _ = os::util::run("powercfg", &format!("/setactive {guid}"), false);
+                });
+            }
             if game {
                 self.close(false);
                 self.take_keys();
@@ -2029,7 +2039,7 @@ impl App {
         self.dirty |= topic::NOTES;
     }
     pub fn quiet(&self) -> bool {
-        self.st.cfg.alerts.do_not_disturb || self.st.timer.as_ref().is_some_and(|t| t.focus && t.paused.is_none())
+        self.st.cfg.alerts.do_not_disturb || (self.st.cfg.alerts.focus_quiet && self.st.timer.as_ref().is_some_and(|t| t.focus && t.paused.is_none()))
     }
     /// Let the pill say something.
     pub fn toast(&mut self, n: notify::Note) {

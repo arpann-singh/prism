@@ -425,6 +425,161 @@ unsafe extern "system" fn pin_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
     }
 }
 
+/// Stamp a subtle privacy-clean badge in the bottom-right corner of a capture.
+pub fn stamp_watermark(px: &mut Pixels) {
+    let bw = 72i32.min(px.w as i32);
+    let bh = 18i32.min(px.h as i32);
+    if bw <= 8 || bh <= 8 {
+        return;
+    }
+    let x0 = px.w as i32 - bw - 8;
+    let y0 = px.h as i32 - bh - 8;
+    if x0 < 0 || y0 < 0 {
+        return;
+    }
+    for y in y0..y0 + bh {
+        for x in x0..x0 + bw {
+            let i = ((y * px.w as i32 + x) * 4) as usize;
+            for c in 0..3 {
+                px.bgra[i + c] = (px.bgra[i + c] as u16 * 45 / 100) as u8;
+            }
+            px.bgra[i + 3] = 255;
+        }
+    }
+    // Crisp "PRISM" 3x5 bar emblem inside the badge.
+    for dy in 5..13 {
+        let dx = x0 + 10 + (dy - 5);
+        for k in 0..4 {
+            let i = ((y0 + dy) * px.w as i32 + (dx + k)) as usize * 4;
+            px.bgra[i..i + 4].copy_from_slice(&[245, 210, 130, 255]);
+        }
+    }
+}
+
+/// Delete unpinned captures in `Pictures\Prism Captures` older than `days` days.
+pub fn cleanup_old_captures(days: u64) {
+    let Some(u) = std::env::var_os("USERPROFILE") else { return };
+    let dir = std::path::PathBuf::from(u).join("Pictures").join("Prism Captures");
+    let Ok(rd) = std::fs::read_dir(&dir) else { return };
+    let max_age = std::time::Duration::from_secs(days * 86_400);
+    let now = std::time::SystemTime::now();
+    for e in rd.flatten() {
+        if let Ok(m) = e.metadata().and_then(|m| m.modified()) {
+            if now.duration_since(m).is_ok_and(|d| d > max_age) {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+    }
+}
+
+/// Capture the foreground window while scrolling down and stitch frames vertically.
+pub fn capture_scroll(steps: usize) -> Option<Pixels> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::*;
+    let mut frames = Vec::new();
+    for s in 0..steps.max(1) {
+        let px = capture_active_window()?;
+        frames.push(px);
+        if s + 1 < steps {
+            unsafe {
+                let inputs = [
+                    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VK_NEXT, ..Default::default() } } },
+                    INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VK_NEXT, dwFlags: KEYEVENTF_KEYUP, ..Default::default() } } },
+                ];
+                SendInput(&inputs, size_of::<INPUT>() as i32);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(320));
+        }
+    }
+    let w = frames.iter().map(|f| f.w).min().unwrap_or(0);
+    let total_h: u32 = frames.iter().map(|f| f.h).sum();
+    if w == 0 || total_h == 0 {
+        return None;
+    }
+    let mut bgra = Vec::with_capacity((w * total_h * 4) as usize);
+    for f in frames {
+        for y in 0..f.h {
+            let row = (y * f.w * 4) as usize;
+            bgra.extend_from_slice(&f.bgra[row..row + (w * 4) as usize]);
+        }
+    }
+    Some(Pixels { w, h: total_h, bgra })
+}
+
+/// Write an animated GIF89a from a sequence of frames (each `delay_cs` = centiseconds).
+pub fn save_gif(path: &std::path::Path, frames: &[Pixels], delay_cs: u16) -> std::io::Result<()> {
+    let Some(first) = frames.first() else { return Ok(()) };
+    let (w, h) = (first.w.min(640) as u16, first.h.min(360) as u16);
+    if w == 0 || h == 0 {
+        return Ok(());
+    }
+    let mut out = Vec::new();
+    out.extend_from_slice(b"GIF89a");
+    out.extend_from_slice(&w.to_le_bytes());
+    out.extend_from_slice(&h.to_le_bytes());
+    out.extend_from_slice(&[0xF7, 0x00, 0x00]); // 256-color GCT
+    for i in 0..256usize {
+        if i < 216 {
+            let r = ((i / 36) * 51) as u8;
+            let g = (((i / 6) % 6) * 51) as u8;
+            let b = ((i % 6) * 51) as u8;
+            out.extend_from_slice(&[r, g, b]);
+        } else {
+            out.extend_from_slice(&[0, 0, 0]);
+        }
+    }
+    // Netscape 2.0 loop extension.
+    out.extend_from_slice(&[0x21, 0xFF, 0x0B]);
+    out.extend_from_slice(b"NETSCAPE2.0");
+    out.extend_from_slice(&[0x03, 0x01, 0x00, 0x00, 0x00]);
+
+    for f in frames {
+        let small = f.shrink(w as u32, h as u32);
+        out.extend_from_slice(&[0x21, 0xF9, 0x04, 0x04]);
+        out.extend_from_slice(&delay_cs.to_le_bytes());
+        out.extend_from_slice(&[0x00, 0x00]);
+        out.push(0x2C);
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&0u16.to_le_bytes());
+        out.extend_from_slice(&w.to_le_bytes());
+        out.extend_from_slice(&h.to_le_bytes());
+        out.push(0x00);
+        out.push(8); // LZW min code size = 8
+        let mut lzw = Vec::new();
+        let mut bits = 0u32;
+        let mut nbits = 0u8;
+        let push_code = |code: u16, bits: &mut u32, nbits: &mut u8, buf: &mut Vec<u8>| {
+            *bits |= (code as u32) << *nbits;
+            *nbits += 9;
+            while *nbits >= 8 {
+                buf.push((*bits & 0xFF) as u8);
+                *bits >>= 8;
+                *nbits -= 8;
+            }
+        };
+        push_code(256, &mut bits, &mut nbits, &mut lzw);
+        for (idx, q) in small.bgra.as_chunks::<4>().0.iter().enumerate() {
+            let r = (q[2] as usize * 5 / 255).min(5);
+            let g = (q[1] as usize * 5 / 255).min(5);
+            let b = (q[0] as usize * 5 / 255).min(5);
+            push_code((r * 36 + g * 6 + b) as u16, &mut bits, &mut nbits, &mut lzw);
+            if idx % 120 == 119 {
+                push_code(256, &mut bits, &mut nbits, &mut lzw);
+            }
+        }
+        push_code(257, &mut bits, &mut nbits, &mut lzw);
+        if nbits > 0 {
+            lzw.push((bits & 0xFF) as u8);
+        }
+        for chunk in lzw.chunks(255) {
+            out.push(chunk.len() as u8);
+            out.extend_from_slice(chunk);
+        }
+        out.push(0x00);
+    }
+    out.push(0x3B);
+    std::fs::write(path, out)
+}
+
 /// Pixelate normalized `[0..1]` rectangular regions in an image file.
 pub fn redact_boxes(path: &std::path::Path, boxes: &[(f32, f32, f32, f32)]) -> Option<Pixels> {
     let bytes = std::fs::read(path).ok()?;

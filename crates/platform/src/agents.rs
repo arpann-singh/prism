@@ -104,3 +104,35 @@ pub fn antigravity_active() -> Option<String> {
     }
     best.map(|(_, n)| n)
 }
+
+/// Recent Antigravity artifacts (`.md`, `.png`, `.jpg`) across active sessions.
+pub fn antigravity_artifacts() -> Vec<(String, String)> {
+    let Some(dir) = antigravity_brain() else { return vec![] };
+    let Ok(rd) = std::fs::read_dir(&dir) else { return vec![] };
+    let mut files: Vec<(SystemTime, String, String)> = Vec::new();
+    for ses in rd.flatten() {
+        if !ses.file_type().is_ok_and(|t| t.is_dir()) {
+            continue;
+        }
+        let sname = ses.file_name().to_string_lossy().into_owned();
+        if sname.starts_with('.') || sname == "tempmediaStorage" {
+            continue;
+        }
+        let Ok(sub) = std::fs::read_dir(ses.path()) else { continue };
+        for f in sub.flatten() {
+            if !f.file_type().is_ok_and(|t| t.is_file()) {
+                continue;
+            }
+            let name = f.file_name().to_string_lossy().into_owned();
+            let low = name.to_ascii_lowercase();
+            if !(low.ends_with(".md") || low.ends_with(".png") || low.ends_with(".jpg")) {
+                continue;
+            }
+            if let Ok(m) = f.metadata().and_then(|m| m.modified()) {
+                files.push((m, name, f.path().to_string_lossy().into_owned()));
+            }
+        }
+    }
+    files.sort_by_key(|a| std::cmp::Reverse(a.0));
+    files.into_iter().take(6).map(|(_, n, p)| (n, p)).collect()
+}

@@ -322,12 +322,14 @@ pub struct Alerts {
     pub shot_autosave: bool,
     pub focus_quiet: bool,
     pub chimes: bool,
+    pub shot_watermark: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Games {
     pub step_aside: bool,
+    pub auto_power_plan: bool,
     pub exes: Vec<String>,
 }
 
@@ -468,12 +470,13 @@ impl Default for Alerts {
             shot_autosave: true,
             focus_quiet: false,
             chimes: true,
+            shot_watermark: false,
         }
     }
 }
 impl Default for Games {
     fn default() -> Self {
-        Self { step_aside: true, exes: vec![] }
+        Self { step_aside: true, auto_power_plan: false, exes: vec![] }
     }
 }
 impl Default for Feeds {

@@ -345,6 +345,29 @@ pub fn git_status(repo: &str) -> String {
     }
 }
 
+/// Running WSL distros and Docker containers: `(kind_and_name, status)`.
+pub fn docker_and_wsl() -> Vec<(String, String)> {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    let mut out = Vec::new();
+    if let Ok(w) = Command::new("wsl").args(["-l", "--running", "-q"]).stdin(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).output() {
+        let s = String::from_utf8_lossy(&w.stdout).replace('\0', "");
+        for line in s.lines().map(str::trim).filter(|l| !l.is_empty()) {
+            out.push((format!("WSL: {line}"), "Running".into()));
+        }
+    }
+    if let Ok(d) = Command::new("docker").args(["ps", "--format", "{{.Names}}|{{.Status}}"]).stdin(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).output() {
+        if d.status.success() {
+            for line in String::from_utf8_lossy(&d.stdout).lines().map(str::trim).filter(|l| !l.is_empty()) {
+                if let Some((name, st)) = line.split_once('|') {
+                    out.push((format!("Docker: {name}"), st.to_string()));
+                }
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -534,6 +534,65 @@ impl App {
                     }
                 });
             }
+            Act::CaptureScroll => {
+                self.st.last_capture = Some(Act::CaptureScroll);
+                let link = self.link.clone();
+                self.close(false);
+                util::thread("capture_scroll", move || {
+                    std::thread::sleep(std::time::Duration::from_millis(240));
+                    if let Some(px) = smooth_platform::image::capture_scroll(3) {
+                        link.send(crate::jobs::Msg::ShotCaptured(px, "Scroll".into()));
+                    }
+                });
+            }
+            Act::CaptureClip => {
+                let mon = at.monitor;
+                let (mx, my, mw, mh) = self.screen(mon).map_or((0, 0, 1920, 1080), |s| (s.m.x, s.m.y, s.m.w, s.m.h));
+                let link = self.link.clone();
+                self.close(false);
+                util::thread("capture_gif", move || {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                    let mut frames = Vec::new();
+                    for _ in 0..12 {
+                        if let Some(px) = smooth_platform::image::capture_rect(mx, my, mw, mh) {
+                            frames.push(px);
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(220));
+                    }
+                    if let Some(u) = std::env::var_os("USERPROFILE") {
+                        let dir = std::path::PathBuf::from(u).join("Pictures").join("Prism Captures");
+                        let _ = std::fs::create_dir_all(&dir);
+                        let now = util::local_now();
+                        let d = smooth_core::date::Date::of(now);
+                        let t = now.rem_euclid(86400);
+                        let path = dir.join(format!("{:04}-{:02}-{:02}_{:02}-{:02}-{:02}_Clip.gif", d.y, d.m, d.d, t / 3600, (t % 3600) / 60, t % 60));
+                        if smooth_platform::image::save_gif(&path, &frames, 22).is_ok() {
+                            let p = path.to_string_lossy().into_owned();
+                            let _ = util::open(&p);
+                            link.send(crate::jobs::Msg::OcrDone(Some(p)));
+                        }
+                    }
+                });
+            }
+            Act::ToggleStartup(name, on) => {
+                crate::install::set_startup_app(&name, on);
+                self.dirty |= topic::VIEW;
+            }
+            Act::ShotTranslate(path) => {
+                let link = self.link.clone();
+                util::thread("shot_translate", move || {
+                    if let Some(txt) = smooth_platform::image::ocr_file(std::path::Path::new(&path)) {
+                        let enc: String = txt.bytes().take(400).map(|b| format!("%{b:02X}")).collect();
+                        let _ = util::open(&format!("https://translate.google.com/?sl=auto&tl=en&text={enc}"));
+                    } else {
+                        link.send(crate::jobs::Msg::OcrDone(None));
+                    }
+                });
+            }
+            Act::ShotCompare => {
+                self.st.shot_compare ^= true;
+                self.dirty |= topic::VIEW;
+            }
             Act::ShotOcrToggle => {
                 self.st.shot_ocr_on ^= true;
                 if self.st.shot_ocr_on {

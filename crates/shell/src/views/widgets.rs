@@ -26,7 +26,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
                 + if !st.cfg.feeds.discord_webhook.trim().is_empty() { 42.0 } else { 0.0 }
                 + if st.sound.sessions.iter().any(|s| s.exe.to_ascii_lowercase().contains("discord")) { 38.0 } else { 0.0 },
         ),
-        What::Capture => (400.0, 178.0),
+        What::Capture => (420.0, 226.0),
         What::Windows(id) => {
             let n = st.windows_on(id, ctx.monitor).len().max(1);
             let cols = n.min(4) as f32;
@@ -97,17 +97,24 @@ pub fn draw(ui: &mut Ui, w: &What) {
             big(ui, &mut a, v, if s.gpu_name.is_empty() { "VRAM" } else { &s.gpu_name });
         }
         Island::Ports => {
-            title(ui, &mut a, "Dev ports", &format!("{} active", st.ports.len()));
-            if st.ports.is_empty() {
-                ui.text("No user listening TCP ports (>= 1024) found.", a.cut_top(26.0), 12.5, 400, c.dim);
-            } else {
-                for (port, name) in &st.ports {
-                    let r = a.cut_top(34.0).inset(0.0, 2.0);
-                    ui.card(r);
-                    let q = r.inset(12.0, 0.0);
-                    ui.text(&format!(":{port}  {name}"), q, 13.0, 500, c.text);
-                    ui.spot(r, &format!("Open localhost:{port}"), 8.0, Act::Url(format!("http://localhost:{port}")));
-                }
+            title(ui, &mut a, "Dev ports & Containers", &format!("{} ports", st.ports.len()));
+            for (port, name) in &st.ports {
+                let r = a.cut_top(34.0).inset(0.0, 2.0);
+                ui.card(r);
+                let q = r.inset(12.0, 0.0);
+                ui.text(&format!(":{port}  {name}"), q, 13.0, 500, c.text);
+                ui.spot(r, &format!("Open localhost:{port}"), 8.0, Act::Url(format!("http://localhost:{port}")));
+            }
+            let envs = smooth_platform::stats::docker_and_wsl();
+            for (name, status) in envs.iter().take(4) {
+                let r = a.cut_top(34.0).inset(0.0, 2.0);
+                ui.card(r);
+                let q = r.inset(12.0, 0.0);
+                ui.right(status, q, 11.5, 400, c.good);
+                ui.text(name, q, 12.5, 500, c.text);
+            }
+            if st.ports.is_empty() && envs.is_empty() {
+                ui.text("No listening ports, WSL, or Docker containers found.", a.cut_top(26.0), 12.5, 400, c.dim);
             }
         }
         Island::Custom => {
@@ -262,15 +269,19 @@ fn top(ui: &mut Ui, mut a: Rect, memory: bool) {
 
 fn capture_menu(ui: &mut Ui, mut a: Rect) {
     title(ui, &mut a, "Screenshot Menu", "Shift+PrtSc repeats");
-    let row1 = a.cut_top(44.0).columns(3, 8.0);
+    let row1 = a.cut_top(42.0).columns(3, 8.0);
     ui.button(row1[0], Some(g::PICTURE), "Region", Kind::Primary, Act::Capture(0));
     ui.button(row1[1], Some(g::WINDOW), "Full Screen", Kind::Normal, Act::CaptureFull(0));
     ui.button(row1[2], Some(g::APPS), "Window", Kind::Normal, Act::CaptureWindow);
     a.cut_top(8.0);
-    let row2 = a.cut_top(44.0).columns(3, 8.0);
+    let row2 = a.cut_top(42.0).columns(3, 8.0);
     ui.button(row2[0], Some(g::TIMER), "3s Delay", Kind::Normal, Act::Capture(3));
     ui.button(row2[1], Some(g::SCREEN), "All Displays", Kind::Normal, Act::CaptureAll);
-    ui.button(row2[2], Some(g::STASH), "Clips", Kind::Normal, Act::Open(What::Clips));
+    ui.button(row2[2], Some(g::DOWN), "Scroll", Kind::Normal, Act::CaptureScroll);
+    a.cut_top(8.0);
+    let row3 = a.cut_top(42.0).columns(2, 8.0);
+    ui.button(row3[0], Some(g::CAMERA), "GIF Clip (3s)", Kind::Normal, Act::CaptureClip);
+    ui.button(row3[1], Some(g::STASH), "Clips", Kind::Normal, Act::Open(What::Clips));
 }
 
 fn discord_call(ui: &mut Ui, mut a: Rect) {
@@ -652,6 +663,16 @@ pub fn body(ui: &mut Ui, w: &What) {
         for p in &all {
             let r = a.cut_top(plan_height(p, utc(st)));
             plan(ui, rect(r.x, r.y, r.w, r.h - 10.0), p);
+        }
+        let arts = smooth_platform::agents::antigravity_artifacts();
+        if !arts.is_empty() {
+            ui.text("Recent Antigravity Artifacts", a.cut_top(22.0), 11.5, 600, ui.c.dim);
+            for (name, path) in arts.into_iter().take(4) {
+                let r = a.cut_top(30.0).inset(0.0, 2.0);
+                ui.card(r);
+                ui.text(&name, r.inset(10.0, 0.0), 12.0, 500, ui.c.text);
+                ui.spot(r, &format!("Open {name}"), 8.0, Act::Url(path));
+            }
         }
         return;
     }
