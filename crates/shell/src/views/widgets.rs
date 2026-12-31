@@ -27,6 +27,10 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
                 + if st.sound.sessions.iter().any(|s| s.exe.to_ascii_lowercase().contains("discord")) { 38.0 } else { 0.0 },
         ),
         What::Capture => (420.0, 226.0),
+        What::Folder(idx) => {
+            let n = st.cfg.bar.folders.get(*idx).map_or(1, |f| f.apps.len().max(1));
+            (280.0, (PAD * 2.0 + 34.0 + n as f32 * 40.0).min(420.0))
+        }
         What::Windows(id) => {
             let n = st.windows_on(id, ctx.monitor).len().max(1);
             let cols = n.min(4) as f32;
@@ -72,6 +76,20 @@ pub fn draw(ui: &mut Ui, w: &What) {
         What::Weather => return weather(ui, a),
         What::DiscordCall => return discord_call(ui, a),
         What::Capture => return capture_menu(ui, a),
+        What::Folder(idx) => {
+            let Some(f) = st.cfg.bar.folders.get(*idx) else { return };
+            title(ui, &mut a, &f.name, &format!("{} apps", f.apps.len()));
+            for id in &f.apps {
+                let mut r = a.cut_top(38.0).inset(0.0, 2.0);
+                ui.card(r);
+                ui.spot(r, &st.app_name(id), 10.0, Act::Launch(id.clone()));
+                r = r.inset(10.0, 0.0);
+                ui.picture(&IconRef::App(id.clone()), r.cut_left(24.0).center(22.0, 22.0));
+                r.cut_left(10.0);
+                ui.text(&st.app_name(id), r, 13.0, 500, c.text);
+            }
+            return;
+        }
         What::Windows(id) => return app_windows(ui, id),
         What::Carried(h) => {
             if let Some(w) = st.wins.iter().find(|w| w.hwnd == *h) {

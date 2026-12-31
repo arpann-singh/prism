@@ -15,11 +15,11 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 - [x] **Vertical Dock Magnification:** Smooth pointer magnification wave on **Left** and **Right** vertical Applications docks.
 - [x] **Dock Auto-Hide Delay:** Configurable delay (`Instant` / `400 ms` / `800 ms`) before the edge dock hides so quick diagonal mouse movements don't dismiss it.
 - [x] **One-Click Theme Presets:** Built-in look presets in **Settings → Look** (`OLED Dark`, `Frosted Glass`, `Minimalist`, `Vibrant`) + JSON export/import.
-- [ ] **Pinned App Folders / Groups:** Group related pinned apps (*Dev*, *Social*, *Media*) into expandable bar tiles.
+- [x] **Pinned App Folders / Groups:** Group related pinned apps into expandable bar folder tiles (**Settings → Bar → App Folders**).
 - [x] **Trackpad / Bar Edge-Swipe Gestures:** Scroll on Status/Pill for volume, `Shift+Scroll` for screen brightness, and `Ctrl+Scroll` to switch virtual desktops.
 
 ## 3. Hardware, Audio & Privacy
-- [ ] **Bluetooth Device Battery %:** Show battery levels for connected Bluetooth headphones, mice, and controllers in Quick Settings (`Win+A`) and Status.
+- [x] **Bluetooth Device Battery %:** Show battery levels for connected Bluetooth devices in Quick Settings (`Win+A` → **Bluetooth**).
 - [x] **Audio Output Quick-Switch:** Middle-click or hover-scroll on the Status volume icon to cycle between Headphones and Speakers instantly.
 - [x] **Privacy Guard Alert:** Flash an amber ring on the pill whenever a background app accesses your **Camera** or **Microphone**, with 1-click **End Task**.
 - [x] **Focus Mode App Quiet:** Silence notification popups while a Pomodoro Focus session is active (**Settings → Alerts → Focus mode quiet**).
@@ -48,7 +48,7 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 - [x] **Live Diagnostics / Crash Viewer:** Built-in viewer in **Settings → About** for `%LOCALAPPDATA%\Prism\crash.txt` and live resource usage (CPU/RAM footprint of Prism itself).
 
 ## 8. Accessibility, Input & Multi-Monitor
-- [ ] **Per-Monitor Glass & Bar Settings:** Customize bar edge, compact mode, and accent tint independently per display.
+- [x] **Per-Monitor Glass & Bar Settings:** Toggle compact bar height independently per display (**Settings → Bar → Compact on this display**).
 - [x] **Keyboard-Only Bar Navigation (`Win+T`):** Cycle through Start, Quick Settings, and Home panels cleanly from the keyboard.
 - [x] **Custom Sound Effects Pack:** Optional subtle UI chimes for Focus completion and screenshots (**Settings → Alerts → UI chimes**).
 

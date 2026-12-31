@@ -223,6 +223,8 @@ pub struct Bar {
     pub dock_hover_swap: bool,
     pub dock_hide_ms: u32,
     pub hot_corners: bool,
+    pub per_monitor_compact: Vec<isize>,
+    pub folders: Vec<AppFolder>,
     pub git_repo: String,
     pub workspaces: Vec<Workspace>,
     pub custom_cmd: String,
@@ -254,6 +256,16 @@ impl Bar {
 impl Bar {
     pub const ICON_SIZE_MIN: f32 = 16.0;
     pub const ICON_SIZE_MAX: f32 = 32.0;
+    pub fn is_compact(&self, monitor: isize) -> bool {
+        self.compact || self.per_monitor_compact.contains(&monitor)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct AppFolder {
+    pub name: String,
+    pub apps: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
@@ -418,6 +430,8 @@ impl Default for Bar {
             dock_hover_swap: false,
             dock_hide_ms: 400,
             hot_corners: false,
+            per_monitor_compact: vec![],
+            folders: vec![],
             git_repo: String::new(),
             workspaces: vec![],
             custom_cmd: String::new(),

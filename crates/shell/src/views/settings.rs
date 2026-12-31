@@ -299,6 +299,19 @@ fn rows(l: &mut List, p: Page) {
             }
             l.toggle(tr("Floating panels"), tr("Open panels without moving the icons on the bar"), cfg.bar.floating_panels, |c| c.bar.floating_panels ^= true);
             l.toggle("Compact bar", "Tighter bar height for extra screen space", cfg.bar.compact, |c| c.bar.compact ^= true);
+            let mon = st.monitor;
+            l.switch(
+                "Compact on this display",
+                "Use compact bar height on the current monitor only",
+                cfg.bar.per_monitor_compact.contains(&mon),
+                Act::Set(Rc::new(move |c| {
+                    if let Some(k) = c.bar.per_monitor_compact.iter().position(|x| *x == mon) {
+                        c.bar.per_monitor_compact.remove(k);
+                    } else {
+                        c.bar.per_monitor_compact.push(mon);
+                    }
+                })),
+            );
             l.toggle("Hot corners", "Top-left: Alt+Tab · Top-right: Home · Bottom-right: Desktop", cfg.bar.hot_corners, |c| c.bar.hot_corners ^= true);
             l.pick(
                 "Dock auto-hide delay",
@@ -321,6 +334,19 @@ fn rows(l: &mut List, p: Page) {
             for i in Island::ALL.iter().copied().filter(|i| !i.fixed() && *i != Island::Tray) {
                 let on = cfg.bar.order.contains(&i);
                 l.switch(island_name(i), "", on, Act::Set(Rc::new(move |c| if on { c.bar.order.retain(|x| *x != i) } else { c.bar.order.push(i) })));
+            }
+            l.section("App Folders");
+            l.button(
+                "Add 'Work' Folder",
+                "Group pinned apps into an expandable bar folder",
+                "Add",
+                Act::Set(Rc::new(|c| {
+                    let apps = c.bar.pins.clone().unwrap_or_default().into_iter().take(4).collect();
+                    c.bar.folders.push(smooth_core::config::AppFolder { name: "Work".into(), apps });
+                })),
+            );
+            if !cfg.bar.folders.is_empty() {
+                l.button("Clear Folders", "Remove all app folders from the bar", "Clear", Act::Set(Rc::new(|c| c.bar.folders.clear())));
             }
             l.section("Custom Command Island");
             l.field("Command", "Shell command for the Custom Command island", Field::CustomCmd, "git status -sb");

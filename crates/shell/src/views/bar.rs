@@ -61,11 +61,11 @@ pub fn size(st: &State, sh: &Shared, ctx: Ctx, i: Island) -> (f32, f32) {
         let slot_h = slot_width(st);
         let more = if n < tasks.len() { SLOT } else { 0.0 };
         let h = (10.0 + SLOT + n as f32 * slot_h + more).ceil();
-        return (if st.cfg.bar.compact { 38.0 } else { 44.0 }, h);
+        return (if st.cfg.bar.is_compact(ctx.monitor) { 38.0 } else { 44.0 }, h);
     }
     let h = if i == Island::Pill {
         pill_height(st)
-    } else if st.cfg.bar.compact {
+    } else if st.cfg.bar.is_compact(ctx.monitor) {
         34.0
     } else {
         H
@@ -692,6 +692,18 @@ fn apps(f: &mut Flow, st: &State, ctx: Ctx) {
         for t in visible {
             f.add(slot_w, |ui, r| draw_app_tile(ui, st, c, t, r.center(slot_w - 2.0, r.h - 4.0), icon, false));
         }
+    }
+    for (fi, folder) in st.cfg.bar.folders.iter().enumerate() {
+        f.add(SLOT, |ui, r| {
+            ui.p.icon(g::FOLDER, r, 16.0, c.accent);
+            ui.spot(r.center(36.0, 32.0), &folder.name, 11.0, Act::Toggle(What::Folder(fi)));
+        });
+    }
+    for (fi, folder) in st.cfg.bar.folders.iter().enumerate() {
+        f.add(SLOT, |ui, r| {
+            ui.p.icon(g::FOLDER, r, 16.0, c.accent);
+            ui.spot(r.center(36.0, 32.0), &folder.name, 11.0, Act::Toggle(What::Folder(fi)));
+        });
     }
     if n < tasks.len() {
         f.add(SLOT, |ui, r| {

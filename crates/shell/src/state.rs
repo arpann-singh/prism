@@ -39,6 +39,7 @@ pub enum What {
     Weather,
     DiscordCall,
     Capture,
+    Folder(usize),
     /// The windows of one app.
     Windows(String),
     /// One of them, taken from there by the pointer.
