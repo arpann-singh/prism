@@ -115,6 +115,9 @@ pub enum Field {
     DiscordDeafenKey,
     DiscordVideoKey,
     DiscordClientId,
+    DiscordMsg,
+    CustomCmd,
+    CustomLabel,
     ShotSearch,
     Calendar,
     /// A file or address with limits.
@@ -250,11 +253,15 @@ pub enum Act {
     BackupConfig,
     Capture(u8),
     CaptureFull(u8),
+    CaptureAll,
     CaptureWindow,
     ShotOcrToggle,
     ShotRedact,
     ShotCopyText(String),
     ShotCopyMd(u64),
+    ShotCopyBase64(u64),
+    ShotCard(u64),
+    ShotPalette(u64),
     AgreeSetup,
     InstallAndStart,
     Quit,
@@ -474,6 +481,8 @@ pub struct State {
     pub setup_agreed: bool,
     pub shot_ocr_on: bool,
     pub shot_ocr: Option<(u64, String, Vec<os::image::OcrWord>)>,
+    pub shot_palette: Option<(u64, Vec<String>)>,
+    pub last_capture: Option<Act>,
 }
 
 impl State {
@@ -565,6 +574,8 @@ impl State {
             setup_agreed: false,
             shot_ocr_on: false,
             shot_ocr: None,
+            shot_palette: None,
+            last_capture: None,
         }
     }
     pub fn today(&self) -> Date {

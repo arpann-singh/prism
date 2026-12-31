@@ -249,6 +249,101 @@ pub fn capture_active_window() -> Option<Pixels> {
     }
 }
 
+/// Capture all connected monitors as a single virtual-screen image.
+pub fn capture_all_monitors() -> Option<Pixels> {
+    unsafe {
+        let x = GetSystemMetrics(SM_XVIRTUALSCREEN);
+        let y = GetSystemMetrics(SM_YVIRTUALSCREEN);
+        let w = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+        let h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+        capture_rect(x, y, w, h)
+    }
+}
+
+/// Extract up to 5 distinct dominant hex colors (`#RRGGBB`) from an image file.
+pub fn palette_hex(path: &std::path::Path) -> Vec<String> {
+    let Ok(bytes) = std::fs::read(path) else { return vec![] };
+    let Ok(px) = decode(&bytes, 64) else { return vec![] };
+    let tiny = px.shrink(24, 24);
+    let mut bins: std::collections::BTreeMap<(u8, u8, u8), usize> = std::collections::BTreeMap::new();
+    for q in tiny.bgra.as_chunks::<4>().0 {
+        if q[3] < 64 {
+            continue;
+        }
+        let (r, g, b) = ((q[2] / 24) * 24 + 12, (q[1] / 24) * 24 + 12, (q[0] / 24) * 24 + 12);
+        *bins.entry((r, g, b)).or_insert(0) += 1;
+    }
+    let mut ranked: Vec<((u8, u8, u8), usize)> = bins.into_iter().collect();
+    ranked.sort_by_key(|e| std::cmp::Reverse(e.1));
+    let mut out: Vec<(u8, u8, u8)> = Vec::new();
+    for (rgb, _) in ranked {
+        let distinct = out.iter().all(|&(r, g, b)| {
+            let dr = rgb.0 as i32 - r as i32;
+            let dg = rgb.1 as i32 - g as i32;
+            let db = rgb.2 as i32 - b as i32;
+            dr * dr + dg * dg + db * db > 2200
+        });
+        if distinct {
+            out.push(rgb);
+            if out.len() == 5 {
+                break;
+            }
+        }
+    }
+    out.into_iter().map(|(r, g, b)| format!("#{r:02X}{g:02X}{b:02X}")).collect()
+}
+
+/// Encode an image file as a `data:image/png;base64,...` URI.
+pub fn file_data_uri(path: &std::path::Path) -> Option<String> {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let bytes = std::fs::read(path).ok()?;
+    let mut out = String::with_capacity("data:image/png;base64,".len() + bytes.len().div_ceil(3) * 4);
+    out.push_str("data:image/png;base64,");
+    for chunk in bytes.chunks(3) {
+        let b0 = chunk[0] as usize;
+        let b1 = chunk.get(1).copied().unwrap_or(0) as usize;
+        let b2 = chunk.get(2).copied().unwrap_or(0) as usize;
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(T[(n >> 18) & 63] as char);
+        out.push(T[(n >> 12) & 63] as char);
+        out.push(if chunk.len() > 1 { T[(n >> 6) & 63] as char } else { '=' });
+        out.push(if chunk.len() > 2 { T[n & 63] as char } else { '=' });
+    }
+    Some(out)
+}
+
+/// Wrap an image file in a clean gradient card with padding.
+pub fn card_export(path: &std::path::Path, accent_rgb: u32) -> Option<Pixels> {
+    let bytes = std::fs::read(path).ok()?;
+    let src = decode(&bytes, 1920).ok()?;
+    let pad = 28u32;
+    let (w, h) = (src.w + pad * 2, src.h + pad * 2);
+    let mut bgra = vec![0u8; (w * h * 4) as usize];
+    let ar = ((accent_rgb >> 16) & 0xFF) as f32;
+    let ag = ((accent_rgb >> 8) & 0xFF) as f32;
+    let ab = (accent_rgb & 0xFF) as f32;
+    for y in 0..h {
+        let fy = y as f32 / h.max(1) as f32;
+        for x in 0..w {
+            let fx = x as f32 / w.max(1) as f32;
+            let k = (fx * 0.55 + fy * 0.45) * 0.35 + 0.10;
+            let r = (18.0 + ar * k).min(255.0) as u8;
+            let g = (20.0 + ag * k).min(255.0) as u8;
+            let b = (28.0 + ab * k).min(255.0) as u8;
+            let i = ((y * w + x) * 4) as usize;
+            bgra[i..i + 4].copy_from_slice(&[b, g, r, 255]);
+        }
+    }
+    for y in 0..src.h {
+        for x in 0..src.w {
+            let si = ((y * src.w + x) * 4) as usize;
+            let di = (((y + pad) * w + (x + pad)) * 4) as usize;
+            bgra[di..di + 4].copy_from_slice(&src.bgra[si..si + 4]);
+        }
+    }
+    Some(Pixels { w, h, bgra })
+}
+
 /// Pixelate normalized `[0..1]` rectangular regions in an image file.
 pub fn redact_boxes(path: &std::path::Path, boxes: &[(f32, f32, f32, f32)]) -> Option<Pixels> {
     let bytes = std::fs::read(path).ok()?;

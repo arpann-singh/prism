@@ -488,6 +488,7 @@ impl App {
                 }
             }
             Act::Capture(delay) => {
+                self.st.last_capture = Some(Act::Capture(delay));
                 self.expect();
                 self.close(false);
                 util::thread("delay_snip", move || {
@@ -498,6 +499,7 @@ impl App {
                 });
             }
             Act::CaptureFull(delay) => {
+                self.st.last_capture = Some(Act::CaptureFull(delay));
                 let mon = at.monitor;
                 let (mx, my, mw, mh) = self.screen(mon).map_or((0, 0, 1920, 1080), |s| (s.m.x, s.m.y, s.m.w, s.m.h));
                 let link = self.link.clone();
@@ -510,7 +512,19 @@ impl App {
                     }
                 });
             }
+            Act::CaptureAll => {
+                self.st.last_capture = Some(Act::CaptureAll);
+                let link = self.link.clone();
+                self.close(false);
+                util::thread("capture_all", move || {
+                    std::thread::sleep(std::time::Duration::from_millis(180));
+                    if let Some(px) = smooth_platform::image::capture_all_monitors() {
+                        link.send(crate::jobs::Msg::ShotCaptured(px, "AllDisplays".into()));
+                    }
+                });
+            }
             Act::CaptureWindow => {
+                self.st.last_capture = Some(Act::CaptureWindow);
                 let link = self.link.clone();
                 self.close(false);
                 util::thread("capture_win", move || {
@@ -585,6 +599,33 @@ impl App {
                     let _ = self.copy(&md);
                     self.say("Markdown copied", &md);
                 }
+            }
+            Act::ShotCopyBase64(id) => {
+                if let Some(p) = self.st.stash.get(id).and_then(|i| i.face()) {
+                    if let Some(uri) = smooth_platform::image::file_data_uri(std::path::Path::new(p)) {
+                        let _ = self.copy(&uri);
+                        self.say("Base64 Data URI copied", &format!("{} chars", uri.len()));
+                    }
+                }
+            }
+            Act::ShotCard(id) => {
+                if let Some(p) = self.st.stash.get(id).and_then(|i| i.face()).map(String::from) {
+                    let c = self.st.accent;
+                    let rgb = ((c.r * 255.0) as u32) << 16 | ((c.g * 255.0) as u32) << 8 | ((c.b * 255.0) as u32);
+                    if let Some(px) = smooth_platform::image::card_export(std::path::Path::new(&p), rgb) {
+                        let _ = clipboard::write(self.link_host(), &clipboard::Clip::Image(px));
+                        self.say("Share-ready card copied", "Gradient frame applied");
+                    }
+                }
+            }
+            Act::ShotPalette(id) => {
+                if self.st.shot_palette.as_ref().is_some_and(|(sid, _)| *sid == id) {
+                    self.st.shot_palette = None;
+                } else if let Some(p) = self.st.stash.get(id).and_then(|i| i.face()) {
+                    let cols = smooth_platform::image::palette_hex(std::path::Path::new(p));
+                    self.st.shot_palette = Some((id, cols));
+                }
+                self.dirty |= topic::VIEW;
             }
             Act::AgreeSetup => {
                 self.st.setup_agreed ^= true;
@@ -801,8 +842,27 @@ impl App {
                     self.say(tr("There is no such file"), &from);
                 }
             }
-            Field::Name | Field::Font | Field::Github | Field::DiscordWebhook | Field::DiscordMuteKey | Field::DiscordDeafenKey | Field::DiscordVideoKey | Field::DiscordClientId => {
-                self.set_field(None)
+            Field::Name
+            | Field::Font
+            | Field::Github
+            | Field::DiscordWebhook
+            | Field::DiscordMuteKey
+            | Field::DiscordDeafenKey
+            | Field::DiscordVideoKey
+            | Field::DiscordClientId
+            | Field::CustomCmd
+            | Field::CustomLabel => self.set_field(None),
+            Field::DiscordMsg => {
+                let url = self.st.cfg.feeds.discord_webhook.trim().to_string();
+                let msg = text.trim().to_string();
+                if !url.is_empty() && !msg.is_empty() {
+                    let body = serde_json::json!({ "content": msg }).to_string();
+                    util::thread("discord_msg", move || {
+                        let _ = smooth_platform::web::post_json(&url, &body);
+                    });
+                    clear(self);
+                    self.say("Sent to Discord", &msg);
+                }
             }
         }
     }
@@ -830,6 +890,8 @@ impl App {
                     self.st.discord_rpc = None;
                 }
             }
+            Field::CustomCmd => self.set(|c| c.bar.custom_cmd = t),
+            Field::CustomLabel => self.set(|c| c.bar.custom_label = t),
             _ => {}
         }
     }

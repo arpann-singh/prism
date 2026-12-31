@@ -312,6 +312,9 @@ fn rows(l: &mut List, p: Page) {
                 let on = cfg.bar.order.contains(&i);
                 l.switch(island_name(i), "", on, Act::Set(Rc::new(move |c| if on { c.bar.order.retain(|x| *x != i) } else { c.bar.order.push(i) })));
             }
+            l.section("Custom Command Island");
+            l.field("Command", "Shell command for the Custom Command island", Field::CustomCmd, "git status -sb");
+            l.field("Label", "Short title shown on the Custom Command island", Field::CustomLabel, "Cmd");
             if cfg.bar.order.contains(&Island::Disk) {
                 l.pick(tr("On the disk island"), "", picks!(cfg.bar.disk, bar.disk; tr("Free space") => DiskShows::Free, tr("Activity") => DiskShows::Activity));
             }

@@ -1901,6 +1901,8 @@ impl App {
                     (Field::DiscordDeafenKey, &c.alerts.discord_deafen_key),
                     (Field::DiscordVideoKey, &c.alerts.discord_video_key),
                     (Field::DiscordClientId, &c.alerts.discord_client_id),
+                    (Field::CustomCmd, &c.bar.custom_cmd),
+                    (Field::CustomLabel, &c.bar.custom_label),
                 ] {
                     self.st.drafts.insert(f, TextBox::new(t));
                 }

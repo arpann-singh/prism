@@ -373,7 +373,7 @@ fn framed(ui: &Ui, b: &smooth_compose::Bitmap, a: Rect) {
     ui.p.stroke(r, q, 1.0, ui.c.line);
 }
 
-const SHOT_W: f32 = 430.0;
+const SHOT_W: f32 = 460.0;
 const SHOT_PAD: f32 = 10.0;
 const SHOT_FOOT: f32 = 40.0;
 
@@ -383,7 +383,8 @@ fn shot_item(st: &State) -> Option<&StashItem> {
 pub fn shot_size(st: &State) -> (f32, f32) {
     let shape = shot_item(st).and_then(|i| i.picture).map_or(0.6, |p| p.h as f32 / p.w.max(1) as f32);
     let ocr_bar = if st.shot_ocr_on { 44.0 } else { 0.0 };
-    (SHOT_W, SHOT_PAD + ocr_bar + ((SHOT_W - 2.0 * SHOT_PAD) * shape).clamp(96.0, 260.0).round() + 8.0 + SHOT_FOOT + SHOT_PAD)
+    let pal_bar = if st.shot_palette.as_ref().is_some_and(|(id, cols)| Some(*id) == st.shot.map(|s| s.id) && !cols.is_empty()) { 34.0 } else { 0.0 };
+    (SHOT_W, SHOT_PAD + ocr_bar + ((SHOT_W - 2.0 * SHOT_PAD) * shape).clamp(96.0, 260.0).round() + pal_bar + 8.0 + SHOT_FOOT + SHOT_PAD)
 }
 /// The screenshot preview, ready to drag away, draw on, keep or delete.
 pub fn shot(ui: &mut Ui) {
@@ -398,6 +399,19 @@ pub fn shot(ui: &mut Ui) {
     }
     let mut foot = a.cut_bottom(SHOT_FOOT);
     a.cut_bottom(8.0);
+    if let Some((pid, cols)) = &st.shot_palette {
+        if *pid == i.id && !cols.is_empty() {
+            let pr = a.cut_bottom(28.0);
+            a.cut_bottom(6.0);
+            let sws = pr.columns(cols.len().max(1), 6.0);
+            for (sr, hex) in sws.into_iter().zip(cols.iter()) {
+                let v = u32::from_str_radix(hex.trim_start_matches('#'), 16).unwrap_or(0x888888);
+                let col = smooth_core::color::rgb(v);
+                ui.p.fill(sr, 8.0, col);
+                ui.spot(sr, &format!("Copy {hex}"), 8.0, Act::ShotCopyText(hex.clone()));
+            }
+        }
+    }
     ui.p.fill(a, 18.0, c.well);
     let mut img_rect = None;
     if let Some(b) = st.icon(&format!("{BIG}{p}")) {
@@ -438,22 +452,25 @@ pub fn shot(ui: &mut Ui) {
     }
     let keep = if i.pinned { (g::UNPIN, tr("Unpin")) } else { (g::PIN, tr("Keep")) };
     if st.cfg.alerts.discord_compress {
-        ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::COPY, "Copy for Discord", Act::StashCopy(i.id));
+        ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::COPY, "Copy for Discord", Act::StashCopy(i.id));
     }
-    ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::SEARCH, "Live Text & Search", Act::ShotOcrToggle);
-    ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::KEY, "Auto-blur secrets", Act::ShotRedact);
-    ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::CODE, "Copy Markdown", Act::ShotCopyMd(i.id));
-    ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::TEXT, "Copy text (OCR)", Act::OcrCopy(p.into()));
+    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::SEARCH, "Live Text & Search", Act::ShotOcrToggle);
+    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::KEY, "Auto-blur secrets", Act::ShotRedact);
+    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::BRUSH, "Extract Palette", Act::ShotPalette(i.id));
+    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::PICTURE, "Share-ready Card", Act::ShotCard(i.id));
+    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::CODE, "Copy Markdown", Act::ShotCopyMd(i.id));
+    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::LINK, "Copy Base64 URI", Act::ShotCopyBase64(i.id));
+    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::TEXT, "Copy text (OCR)", Act::OcrCopy(p.into()));
     for (glyph, label, act) in [
         (g::DELETE, tr("Delete"), Act::StashDelete(i.id)),
         (keep.0, keep.1, Act::StashPin(i.id)),
         (g::FOLDER, tr("Show in folder"), Act::Reveal(p.into())),
         (g::EDIT, tr("Draw on it"), Act::Edit(p.into())),
     ] {
-        ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), glyph, label, act);
+        ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), glyph, label, act);
     }
-    foot.cut_left(8.0);
+    foot.cut_left(6.0);
     foot.cut_right(4.0);
-    ui.text(tr("Drag it anywhere"), rect(foot.x, foot.y + 3.0, foot.w, 19.0), 13.0, 600, c.text);
-    ui.text(&about(i), rect(foot.x, foot.y + 21.0, foot.w, 16.0), 11.5, 400, c.dim);
+    ui.text(tr("Drag it anywhere"), rect(foot.x, foot.y + 3.0, foot.w, 19.0), 12.5, 600, c.text);
+    ui.text(&about(i), rect(foot.x, foot.y + 21.0, foot.w, 16.0), 11.0, 400, c.dim);
 }

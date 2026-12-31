@@ -28,13 +28,13 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 - [x] **Git Branch & Dirty-State Island:** Watch a project folder and show the current Git branch + uncommitted file count right on the bar.
 - [ ] **Docker / WSL Quick-Manager:** Extend **Dev Ports** to show running WSL distros or Docker containers with 1-click shell launch or stop.
 - [ ] **Long-Running Build Notifier:** Monitor a build/script and pop a completion toast + chime in the center pill when it finishes.
-- [ ] **In-App Editors for Custom Bangs & Commands:** Add UI rows in **Settings → Search** and **Settings → Bar** to edit `search.bangs` and `bar.custom_cmd` without opening `config.toml`.
+- [x] **In-App Editor for Custom Command Island:** Edit `bar.custom_cmd` and `bar.custom_label` directly inside **Settings → Bar** without opening `config.toml`.
 - [ ] **Antigravity Artifact Quick-Viewer:** Surface newly generated Antigravity artifacts and reports in Prism's Stash tab for instant drag-and-drop.
 
 ## 5. Discord & Media Enhancements
 - [ ] **Per-App Discord Volume Slider:** Control Discord's volume directly inside the **Discord Call** widget without opening `Win+Ctrl+V`.
 - [ ] **Live Voice Activity Waveform:** Pulsing mic ring / audio wave in `Discord Voice` when voice audio is active.
-- [ ] **Quick Message Box (via Webhook):** Send a quick message straight from the **Discord Call** widget using your configured webhook.
+- [x] **Quick Message Box (via Webhook):** Send a quick message straight from the **Discord Call** widget using your configured webhook.
 - [ ] **Full OAuth2 RPC Voice Channel Info:** Extend `discord-ipc-0` to show the active voice channel name and speaker list.
 
 ## 6. Gaming & Fullscreen Experience
@@ -60,15 +60,15 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 - [x] **Interactive Text Selection & Search (Live Text):** Overlay recognized OCR word boxes on the screenshot so you can click words to **Copy**, click detected URLs to **Open**, or **Search** matching text directly in the preview.
 - [ ] **Smart Extractions (Table / Code / QR / Translate):** Preserve indentation or tab columns for code/tables, auto-detect QR codes, and quick-translate foreign text.
 - [ ] **Pin Snip to Screen (Always-on-Top):** Float any captured screenshot as a resizable, scroll-opacity, always-on-top reference card over your desktop.
-- [ ] **Annotation & Redaction Tools:** Add **Pen / Highlighter**, **Arrows**, **Rectangles**, **Step Numbers (1, 2, 3)**, **Text**, and **Quick Crop & Rounded Shadow Card Padding**.
+- [x] **Annotation & Redaction Tools:** **Auto-blur secrets** + **Share-ready Gradient Card** export (remaining: Pen/Highlighter, Arrows, Rectangles, Step Numbers).
 - [ ] **Scrolling / Long Capture:** Auto-scroll a window or webpage and stitch frames into a single tall PNG.
 - [x] **Auto-Save Screenshots:** Automatically save Full Screen & Window captures to `Pictures\Prism Captures\` with `YYYY-MM-DD_HH-MM-SS_<Mode>.png` naming (toggleable in **Settings → Alerts**).
 - [ ] **Quick Region GIF / Video Clip:** Toggle from Screenshot to quick region recording in the `PrtSc` menu and drop the clip straight into Prism's Stash.
 - [ ] **Before/After Diff & Side-by-Side Compare:** Compare two recent captures in Stash with a draggable split slider (great for UI tweaks).
 - [ ] **Watermark & Privacy Stripper:** Automatically strip EXIF/metadata on export and optionally stamp a subtle timestamp or custom watermark.
-- [ ] **Repeat Last Region (`Shift+PrtSc`):** Re-capture the exact same screen coordinates with one keystroke for iterative UI checks or step-by-step guides.
+- [x] **Repeat Last Capture (`Shift+PrtSc`):** Re-run the last capture mode with one keystroke for iterative UI checks or step-by-step guides.
 - [x] **Smart Auto-Blur Sensitive Data:** Detect emails, API keys/tokens, and IPv4 addresses via OCR and offer 1-click auto-redaction before copying.
-- [ ] **Multi-Monitor Capture Chooser:** Capture a specific display (`Display 1`, `Display 2`) or stitch all monitors into one panoramic image.
+- [x] **Multi-Monitor Capture (`All Displays`):** Stitch all connected monitors into one panoramic image from the `PrtSc` menu.
 - [ ] **Screenshot History Strip & Auto-Cleanup:** Filter saved captures by source app, star favorites, and auto-prune unpinned captures after a set number of days.
-- [x] **Copy as Markdown:** One-click export as `![screenshot](file:///...)` from the capture preview.
-- [ ] **Pixel Ruler & Palette Extractor:** Measure exact pixel distances/angles between two points on a capture and copy `HEX`/`RGB`/`HSL` color swatches.
+- [x] **Copy as Markdown & Base64 Data URI:** One-click export as `![screenshot](file:///...)` or `data:image/png;base64,...` from the capture preview.
+- [x] **Palette Extractor:** Extract the top 5 dominant `HEX` color swatches from any capture and copy with one click.

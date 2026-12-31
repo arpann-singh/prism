@@ -1055,6 +1055,11 @@ impl App {
             Key::Win => toggle(self, What::Start, true),
             Key::Search => toggle(self, What::Start, false),
             Key::Capture => toggle(self, What::Capture, false),
+            Key::CaptureRepeat => {
+                let act = self.st.last_capture.clone().unwrap_or(Act::Capture(0));
+                let mon = self.here();
+                self.act(act, crate::acts::At { monitor: mon, slot: Slot::Pop, from: rect(0.0, 0.0, 0.0, 0.0), x: 0.0, y: 0.0 });
+            }
             Key::Clips => toggle(self, What::Clips, false),
             Key::Sound => toggle(self, What::Quick(Quick::Sound), false),
             Key::Quick => toggle(self, What::Quick(Quick::Main), false),
