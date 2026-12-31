@@ -1575,7 +1575,7 @@ impl App {
         let mw = m.w as f32 / scale;
         let mh = m.h as f32 / scale;
         let bottom = self.st.cfg.bar.edge == Edge::Bottom;
-        let trigger = if self.st.dock_active { 60.0 } else { 18.0 };
+        let trigger = if self.st.dock_active { 56.0 } else { 3.0 };
         let on_dock = match self.st.cfg.bar.apps_dock {
             AppsDock::Left => px <= trigger,
             AppsDock::Right => px >= mw - trigger,
@@ -1583,7 +1583,8 @@ impl App {
             AppsDock::Stacked => if bottom { (mh - 102.0..=mh - 52.0).contains(&py) } else { (52.0..=102.0).contains(&py) },
             AppsDock::Inline => false,
         };
-        let on_bar = if bottom { py >= mh - 50.0 } else { py <= 50.0 };
+        let bar_trigger = if s.side == Side::Here && !self.st.dock_active { 50.0 } else { 3.0 };
+        let on_bar = if bottom { py >= mh - bar_trigger } else { py <= bar_trigger };
         let want = if on_dock {
             self.revealed = Some(id);
             Some(true)
