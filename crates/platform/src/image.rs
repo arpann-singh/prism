@@ -580,6 +580,205 @@ pub fn save_gif(path: &std::path::Path, frames: &[Pixels], delay_cs: u16) -> std
     std::fs::write(path, out)
 }
 
+/// Interactive borderless freeze-frame region selector with live `W×H` HUD and `8x` pixel loupe.
+pub fn capture_region_native() -> Option<Pixels> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture};
+    let sx = unsafe { GetSystemMetrics(SM_XVIRTUALSCREEN) };
+    let sy = unsafe { GetSystemMetrics(SM_YVIRTUALSCREEN) };
+    let full = capture_all_monitors()?;
+    let (fw, fh) = (full.w as i32, full.h as i32);
+
+    struct SelState {
+        full: Pixels,
+        sx: i32,
+        sy: i32,
+        dragging: bool,
+        p0: (i32, i32),
+        p1: (i32, i32),
+        cur: (i32, i32),
+        result: Option<Pixels>,
+    }
+
+    unsafe extern "system" fn sel_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+        let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut SelState;
+        match msg {
+            WM_NCCREATE => {
+                let cs = &*(l.0 as *const CREATESTRUCTW);
+                SetWindowLongPtrW(hwnd, GWLP_USERDATA, cs.lpCreateParams as isize);
+                LRESULT(1)
+            }
+            WM_KEYDOWN if w.0 as u16 == 0x1B => {
+                let _ = DestroyWindow(hwnd);
+                LRESULT(0)
+            }
+            WM_RBUTTONUP => {
+                let _ = DestroyWindow(hwnd);
+                LRESULT(0)
+            }
+            WM_LBUTTONDOWN if !ptr.is_null() => {
+                let st = &mut *ptr;
+                let x = (l.0 & 0xFFFF) as i16 as i32;
+                let y = ((l.0 >> 16) & 0xFFFF) as i16 as i32;
+                st.dragging = true;
+                st.p0 = (x, y);
+                st.p1 = (x, y);
+                st.cur = (x, y);
+                SetCapture(hwnd);
+                let _ = InvalidateRect(Some(hwnd), None, false);
+                LRESULT(0)
+            }
+            WM_MOUSEMOVE if !ptr.is_null() => {
+                let st = &mut *ptr;
+                let x = (l.0 & 0xFFFF) as i16 as i32;
+                let y = ((l.0 >> 16) & 0xFFFF) as i16 as i32;
+                st.cur = (x, y);
+                if st.dragging {
+                    st.p1 = (x, y);
+                }
+                let _ = InvalidateRect(Some(hwnd), None, false);
+                LRESULT(0)
+            }
+            WM_LBUTTONUP if !ptr.is_null() => {
+                let st = &mut *ptr;
+                let _ = ReleaseCapture();
+                if st.dragging {
+                    st.dragging = false;
+                    let x0 = st.p0.0.min(st.p1.0).clamp(0, st.full.w as i32);
+                    let y0 = st.p0.1.min(st.p1.1).clamp(0, st.full.h as i32);
+                    let x1 = st.p0.0.max(st.p1.0).clamp(0, st.full.w as i32);
+                    let y1 = st.p0.1.max(st.p1.1).clamp(0, st.full.h as i32);
+                    let (cw, ch) = (x1 - x0, y1 - y0);
+                    if cw >= 8 && ch >= 8 {
+                        let mut bgra = Vec::with_capacity((cw * ch * 4) as usize);
+                        for yy in y0..y1 {
+                            let row = ((yy * st.full.w as i32 + x0) * 4) as usize;
+                            bgra.extend_from_slice(&st.full.bgra[row..row + (cw * 4) as usize]);
+                        }
+                        st.result = Some(Pixels { w: cw as u32, h: ch as u32, bgra });
+                    }
+                }
+                let _ = DestroyWindow(hwnd);
+                LRESULT(0)
+            }
+            WM_PAINT if !ptr.is_null() => {
+                let st = &*ptr;
+                let mut ps = PAINTSTRUCT::default();
+                let hdc = BeginPaint(hwnd, &mut ps);
+                let mem = CreateCompatibleDC(Some(hdc));
+                let bmp = CreateCompatibleBitmap(hdc, st.full.w as i32, st.full.h as i32);
+                let old = SelectObject(mem, bmp.into());
+                let (x0, y0, x1, y1) = if st.dragging { (st.p0.0.min(st.p1.0), st.p0.1.min(st.p1.1), st.p0.0.max(st.p1.0), st.p0.1.max(st.p1.1)) } else { (0, 0, 0, 0) };
+                // Dim outside selection into a scratch buffer.
+                let mut buf = st.full.bgra.clone();
+                for y in 0..st.full.h as i32 {
+                    for x in 0..st.full.w as i32 {
+                        let inside = st.dragging && x >= x0 && x < x1 && y >= y0 && y < y1;
+                        if !inside {
+                            let i = ((y * st.full.w as i32 + x) * 4) as usize;
+                            for c in 0..3 {
+                                buf[i + c] = (buf[i + c] as u16 * 55 / 100) as u8;
+                            }
+                        }
+                    }
+                }
+                let bi = BITMAPINFO {
+                    bmiHeader: BITMAPINFOHEADER {
+                        biSize: size_of::<BITMAPINFOHEADER>() as u32,
+                        biWidth: st.full.w as i32,
+                        biHeight: -(st.full.h as i32),
+                        biPlanes: 1,
+                        biBitCount: 32,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                };
+                SetDIBitsToDevice(mem, 0, 0, st.full.w, st.full.h, 0, 0, 0, st.full.h, buf.as_ptr() as _, &bi, DIB_RGB_COLORS);
+                // Selection outline.
+                if st.dragging && x1 > x0 && y1 > y0 {
+                    let pen = CreatePen(PS_SOLID, 2, COLORREF(0x00F7A27A));
+                    let oldp = SelectObject(mem, pen.into());
+                    let oldb = SelectObject(mem, GetStockObject(NULL_BRUSH));
+                    let _ = Rectangle(mem, x0, y0, x1, y1);
+                    SelectObject(mem, oldb);
+                    SelectObject(mem, oldp);
+                    let _ = DeleteObject(pen.into());
+                }
+                // 8x Pixel Loupe near cursor.
+                let (cx, cy) = st.cur;
+                let lx = if cx + 120 < st.full.w as i32 { cx + 20 } else { (cx - 116).max(4) };
+                let ly = if cy + 120 < st.full.h as i32 { cy + 20 } else { (cy - 116).max(4) };
+                StretchDIBits(
+                    mem,
+                    lx,
+                    ly,
+                    96,
+                    96,
+                    (cx - 6).clamp(0, st.full.w as i32 - 12),
+                    (st.full.h as i32 - 1 - (cy + 6)).clamp(0, st.full.h as i32 - 12),
+                    12,
+                    12,
+                    Some(st.full.bgra.as_ptr() as _),
+                    &bi,
+                    DIB_RGB_COLORS,
+                    SRCCOPY,
+                );
+                let lpen = CreatePen(PS_SOLID, 2, COLORREF(0x00FFFFFF));
+                let oldp = SelectObject(mem, lpen.into());
+                let oldb = SelectObject(mem, GetStockObject(NULL_BRUSH));
+                let _ = Rectangle(mem, lx, ly, lx + 96, ly + 96);
+                let _ = MoveToEx(mem, lx + 48, ly, None);
+                let _ = LineTo(mem, lx + 48, ly + 96);
+                let _ = MoveToEx(mem, lx, ly + 48, None);
+                let _ = LineTo(mem, lx + 96, ly + 48);
+                SelectObject(mem, oldb);
+                SelectObject(mem, oldp);
+                let _ = DeleteObject(lpen.into());
+
+                // HUD with WxH & pixel hex.
+                let px_i = ((cy.clamp(0, st.full.h as i32 - 1) * st.full.w as i32 + cx.clamp(0, st.full.w as i32 - 1)) * 4) as usize;
+                let hex = format!("#{:02X}{:02X}{:02X}", st.full.bgra[px_i + 2], st.full.bgra[px_i + 1], st.full.bgra[px_i]);
+                let label = if st.dragging { format!("{}×{}  {hex}", x1 - x0, y1 - y0) } else { format!("Drag to select · {hex}") };
+                let _ = SetBkColor(mem, COLORREF(0x00181818));
+                let _ = SetTextColor(mem, COLORREF(0x00FFFFFF));
+                let wide: Vec<u16> = label.encode_utf16().collect();
+                let _ = TextOutW(mem, lx, (ly + 100).min(st.full.h as i32 - 22), &wide);
+
+                let _ = BitBlt(hdc, 0, 0, st.full.w as i32, st.full.h as i32, Some(mem), 0, 0, SRCCOPY);
+                SelectObject(mem, old);
+                let _ = DeleteObject(bmp.into());
+                let _ = DeleteDC(mem);
+                let _ = EndPaint(hwnd, &ps);
+                LRESULT(0)
+            }
+            WM_NCDESTROY => {
+                PostQuitMessage(0);
+                LRESULT(0)
+            }
+            _ => DefWindowProcW(hwnd, msg, w, l),
+        }
+    }
+
+    unsafe {
+        let cls = w!("PrismRegionSel");
+        let wc = WNDCLASSW { lpfnWndProc: Some(sel_proc), lpszClassName: cls, hCursor: LoadCursorW(None, IDC_CROSS).unwrap_or_default(), ..Default::default() };
+        RegisterClassW(&wc);
+        let mut state = Box::new(SelState { full, sx, sy, dragging: false, p0: (0, 0), p1: (0, 0), cur: (fw / 2, fh / 2), result: None });
+        let ptr: *mut SelState = &mut *state;
+        let _ = state.sx;
+        let _ = state.sy;
+        let hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, cls, w!("Prism Select"), WS_POPUP | WS_VISIBLE, sx, sy, fw, fh, None, None, None, Some(ptr as _));
+        if hwnd.is_err() {
+            return None;
+        }
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).into() {
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        state.result
+    }
+}
+
 /// Pixelate normalized `[0..1]` rectangular regions in an image file.
 pub fn redact_boxes(path: &std::path::Path, boxes: &[(f32, f32, f32, f32)]) -> Option<Pixels> {
     let bytes = std::fs::read(path).ok()?;

@@ -242,7 +242,8 @@ impl App {
                     self.screens[k].lift(&self.st, i, false, self.motion);
                 }
                 if slot == Slot::Bar(Island::Apps) {
-                    self.screens[k].magnify(None, self.motion);
+                    let vert = matches!(self.st.cfg.bar.apps_dock, smooth_core::config::AppsDock::Left | smooth_core::config::AppsDock::Right);
+                    self.screens[k].magnify(None, vert, self.motion);
                 }
             }
         }
@@ -252,7 +253,8 @@ impl App {
                 self.screens[n].lift(&self.st, i, true, self.motion);
             }
             if over_apps && !matches!(was, Some((w, Slot::Bar(Island::Apps), _)) if w == win) {
-                self.screens[n].magnify(at.map(|a| a.0), self.motion);
+                let vert = matches!(self.st.cfg.bar.apps_dock, smooth_core::config::AppsDock::Left | smooth_core::config::AppsDock::Right);
+                self.screens[n].magnify(at.map(|a| if vert { a.1 } else { a.0 }), vert, self.motion);
             }
         }
         let spot = hit.and_then(|(_, s, p)| self.screens[n].spot(s, p?)).map(|(s, _)| s.clone());
@@ -614,7 +616,20 @@ impl App {
             let steps = self.turned / 60;
             if steps != 0 {
                 self.turned -= steps * 60;
-                self.volume(steps);
+                let shift = unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetKeyState(VK_SHIFT.0 as i32) < 0 };
+                let ctrl = unsafe { windows::Win32::UI::Input::KeyboardAndMouse::GetKeyState(VK_CONTROL.0 as i32) < 0 };
+                if ctrl {
+                    wins::switch_desktop(if steps > 0 { 1 } else { -1 });
+                } else if shift {
+                    let mon = self.screens[n].m.id;
+                    for x in self.st.screens.iter_mut().filter(|x| x.monitor == mon) {
+                        x.level = (x.level + steps as f32 * 0.05).clamp(0.05, 1.0);
+                        let _ = self.to.light.send(smooth_platform::power::Cmd::Set(mon, x.level));
+                    }
+                    self.dirty |= topic::SOUND;
+                } else {
+                    self.volume(steps);
+                }
             }
             return;
         }
@@ -1062,6 +1077,23 @@ impl App {
             Key::Win => toggle(self, What::Start, true),
             Key::Search => toggle(self, What::Start, false),
             Key::Capture => toggle(self, What::Capture, false),
+            Key::CaptureWindow => {
+                let mon = self.here();
+                self.act(Act::CaptureWindow, crate::acts::At { monitor: mon, slot: Slot::Pop, from: rect(0.0, 0.0, 0.0, 0.0), x: 0.0, y: 0.0 });
+            }
+            Key::BarNav => {
+                let mon = self.here();
+                let next = match self.panel() {
+                    None => What::Start,
+                    Some(What::Start) => What::Quick(Quick::Main),
+                    Some(What::Quick(_)) => What::Home,
+                    _ => {
+                        self.close(false);
+                        return;
+                    }
+                };
+                self.open(next, Some(mon), None);
+            }
             Key::CaptureRepeat => {
                 let act = self.st.last_capture.clone().unwrap_or(Act::Capture(0));
                 let mon = self.here();

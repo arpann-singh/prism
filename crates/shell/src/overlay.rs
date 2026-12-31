@@ -704,16 +704,16 @@ impl Overlay {
         self.bar.iter().find(|b| b.0 == i).map(|b| b.1.rect)
     }
 
-    /// The pointer is over the apps, at `x` in units of the interface, or no longer there.
-    pub fn magnify(&self, x: Option<f32>, motion: Motion) {
-        let _ = match x {
-            Some(x) => {
-                let left = self.island(Island::Apps).map_or(0.0, |r| r.x);
-                self.lens.follow((x - left) * self.scale)
+    /// The pointer is over the apps, at `pos` (`x` or `y` for vertical docks) in units of the interface, or no longer there.
+    pub fn magnify(&self, pos: Option<f32>, vertical: bool, motion: Motion) {
+        let _ = match pos {
+            Some(p) => {
+                let origin = self.island(Island::Apps).map_or(0.0, |r| if vertical { r.y } else { r.x });
+                self.lens.follow((p - origin) * self.scale)
             }
             None => Ok(()),
         }
-        .and_then(|_| self.lens.strength(x.is_some() as u8 as f32, motion.popover()));
+        .and_then(|_| self.lens.strength(pos.is_some() as u8 as f32, motion.popover()));
     }
     pub fn lens_to(&self, x: f32) {
         let left = self.island(Island::Apps).map_or(0.0, |r| r.x);

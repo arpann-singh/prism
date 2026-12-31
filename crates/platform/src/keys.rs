@@ -35,6 +35,8 @@ pub enum Key {
     Mute,
     Capture,
     CaptureRepeat,
+    CaptureWindow,
+    BarNav,
     /// A shortcut that belongs to Windows, but Windows did not get to see it. With Shift?
     Native(u16, bool),
 }
@@ -367,13 +369,27 @@ unsafe extern "system" fn hook(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
                 let v = STATE.with_borrow_mut(|(m, post)| {
                     let held = |v: VIRTUAL_KEY| GetAsyncKeyState(v.0 as i32) < 0;
                     let v = VIRTUAL_KEY(k.vkCode as u16);
-                    if v == VK_SNAPSHOT && PRTSC.load(Relaxed) && !held(VK_LWIN) && !held(VK_RWIN) && !held(VK_CONTROL) && !held(VK_MENU) && !injected {
+                    if v == VK_SNAPSHOT && PRTSC.load(Relaxed) && !held(VK_LWIN) && !held(VK_RWIN) && !held(VK_CONTROL) && !injected {
                         if down {
                             if let Some(p) = post.as_ref() {
-                                p(if held(VK_SHIFT) { Key::CaptureRepeat } else { Key::Capture });
+                                p(if held(VK_MENU) {
+                                    Key::CaptureWindow
+                                } else if held(VK_SHIFT) {
+                                    Key::CaptureRepeat
+                                } else {
+                                    Key::Capture
+                                });
                             }
                         }
                         return Verdict { swallow: true, mask: false, key: None };
+                    }
+                    if v == VK_T && WIN.load(Relaxed) && (held(VK_LWIN) || held(VK_RWIN)) && !held(VK_CONTROL) && !held(VK_MENU) && !injected {
+                        if down {
+                            if let Some(p) = post.as_ref() {
+                                p(Key::BarNav);
+                            }
+                        }
+                        return Verdict { swallow: true, mask: true, key: None };
                     }
                     if v == VK_SNAPSHOT || down && v == VK_S && held(VK_SHIFT) && (held(VK_LWIN) || held(VK_RWIN)) {
                         SNIP.store(GetTickCount64(), Relaxed);

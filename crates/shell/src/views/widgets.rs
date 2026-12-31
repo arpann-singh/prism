@@ -119,9 +119,13 @@ pub fn draw(ui: &mut Ui, w: &What) {
         }
         Island::Custom => {
             title(ui, &mut a, "Custom command", "");
-            ui.text(if st.cfg.bar.custom_cmd.is_empty() { "Set bar.custom_cmd in config.toml" } else { &st.cfg.bar.custom_cmd }, a.cut_top(24.0), 12.0, 400, c.dim);
+            ui.text(if st.cfg.bar.custom_cmd.is_empty() { "Set bar.custom_cmd in Settings → Bar" } else { &st.cfg.bar.custom_cmd }, a.cut_top(24.0), 12.0, 400, c.dim);
             a.cut_top(8.0);
             ui.text(if st.custom_out.is_empty() { "(no output)" } else { &st.custom_out }, a.cut_top(28.0), 14.0, 600, c.text);
+            a.cut_top(8.0);
+            if !st.cfg.bar.custom_cmd.trim().is_empty() {
+                ui.button(a.cut_top(34.0), Some(g::BOLT), "Run & Notify", Kind::Primary, Act::RunNotify(st.cfg.bar.custom_cmd.clone()));
+            }
         }
         Island::Git => {
             title(ui, &mut a, "Git status", "");
@@ -270,12 +274,12 @@ fn top(ui: &mut Ui, mut a: Rect, memory: bool) {
 fn capture_menu(ui: &mut Ui, mut a: Rect) {
     title(ui, &mut a, "Screenshot Menu", "Shift+PrtSc repeats");
     let row1 = a.cut_top(42.0).columns(3, 8.0);
-    ui.button(row1[0], Some(g::PICTURE), "Region", Kind::Primary, Act::Capture(0));
+    ui.button(row1[0], Some(g::PICTURE), "Prism Region", Kind::Primary, Act::CaptureNative);
     ui.button(row1[1], Some(g::WINDOW), "Full Screen", Kind::Normal, Act::CaptureFull(0));
     ui.button(row1[2], Some(g::APPS), "Window", Kind::Normal, Act::CaptureWindow);
     a.cut_top(8.0);
     let row2 = a.cut_top(42.0).columns(3, 8.0);
-    ui.button(row2[0], Some(g::TIMER), "3s Delay", Kind::Normal, Act::Capture(3));
+    ui.button(row2[0], Some(g::TIMER), "3s Snip", Kind::Normal, Act::Capture(3));
     ui.button(row2[1], Some(g::SCREEN), "All Displays", Kind::Normal, Act::CaptureAll);
     ui.button(row2[2], Some(g::DOWN), "Scroll", Kind::Normal, Act::CaptureScroll);
     a.cut_top(8.0);

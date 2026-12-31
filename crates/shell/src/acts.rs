@@ -498,6 +498,17 @@ impl App {
                     let _ = util::open("ms-screenclip:");
                 });
             }
+            Act::CaptureNative => {
+                self.st.last_capture = Some(Act::CaptureNative);
+                let link = self.link.clone();
+                self.close(false);
+                util::thread("capture_native", move || {
+                    std::thread::sleep(std::time::Duration::from_millis(160));
+                    if let Some(px) = smooth_platform::image::capture_region_native() {
+                        link.send(crate::jobs::Msg::ShotCaptured(px, "Region".into()));
+                    }
+                });
+            }
             Act::CaptureFull(delay) => {
                 self.st.last_capture = Some(Act::CaptureFull(delay));
                 let mon = at.monitor;
@@ -572,6 +583,20 @@ impl App {
                             link.send(crate::jobs::Msg::OcrDone(Some(p)));
                         }
                     }
+                });
+            }
+            Act::RunNotify(cmd) => {
+                let c = cmd.trim().to_string();
+                if c.is_empty() {
+                    self.say("Set a command in Settings → Bar", "");
+                    return;
+                }
+                let link = self.link.clone();
+                self.say("Running command…", &c);
+                util::thread("run_notify", move || {
+                    let out = smooth_platform::stats::run_custom_cmd(&c);
+                    let msg = if out.is_empty() { format!("Finished: {c}") } else { format!("{c}: {out}") };
+                    link.send(crate::jobs::Msg::OcrDone(Some(msg)));
                 });
             }
             Act::ToggleStartup(name, on) => {
