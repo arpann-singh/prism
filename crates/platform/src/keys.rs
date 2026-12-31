@@ -52,6 +52,11 @@ static THREAD: AtomicU32 = AtomicU32::new(0);
 /// When keys for a screenshot were pressed last, in milliseconds since the start of Windows; 0 for never.
 static SNIP: AtomicU64 = AtomicU64::new(0);
 
+/// Record that a screenshot capture was just triggered.
+pub fn mark_snip() {
+    SNIP.store(unsafe { GetTickCount64() }, Relaxed);
+}
+
 /// Seconds since keys for a screenshot were pressed: Print Screen or Win+Shift+S.
 pub fn since_snip() -> Option<u64> {
     let t = SNIP.load(Relaxed);

@@ -350,7 +350,7 @@ fn steam_icon(app: &str, px: i32) -> Option<Pixels> {
 }
 
 pub fn launch(id: &str, admin: bool) -> bool {
-    if id.starts_with("steam:") {
+    if id.starts_with("steam:") || id.starts_with("ms-") {
         return crate::util::open(id);
     }
     let direct = id.contains(":\\");

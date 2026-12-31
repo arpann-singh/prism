@@ -490,14 +490,12 @@ impl App {
             Act::Capture(delay) => {
                 self.expect();
                 self.close(false);
-                if delay > 0 {
-                    util::thread("delay_snip", move || {
-                        std::thread::sleep(std::time::Duration::from_secs(delay as u64));
-                        let _ = apps::launch("ms-screenclip:", false);
-                    });
-                } else {
-                    let _ = apps::launch("ms-screenclip:", false);
-                }
+                util::thread("delay_snip", move || {
+                    let ms = if delay > 0 { delay as u64 * 1000 } else { 140 };
+                    std::thread::sleep(std::time::Duration::from_millis(ms));
+                    smooth_platform::keys::mark_snip();
+                    let _ = util::open("ms-screenclip:");
+                });
             }
             Act::AgreeSetup => {
                 self.st.setup_agreed ^= true;
