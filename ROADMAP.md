@@ -55,6 +55,7 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 ## 9. PrintScreen (`PrtSc`) & Screenshot Menu
 - [ ] **Custom `PrtSc` Glass Capture Menu:** Hook `PrtSc` to open a sleek glass capture toolbar with **Region**, **Window**, **Full Screen**, and **Delayed (3s / 5s)** modes.
 - [ ] **Instant Capture Action Bar:** Show 1-click **Copy**, **Save**, **Pin to Screen**, **OCR Copy Text**, **Annotate**, and **Send to Discord** right on the capture preview.
+- [ ] **Interactive Text Selection & Search (Live Text):** Overlay recognized OCR word boxes on the screenshot so you can drag-select specific text, **Copy** it, or **Search** the selected text directly in your browser or Start.
 - [ ] **Pin Snip to Screen (Always-on-Top):** Float any captured screenshot as a resizable, always-on-top reference card over your desktop.
 - [ ] **Annotation & Redaction Tools:** Add **Blur / Pixelate** (hide tokens/emails), **Arrows**, **Rectangles**, **Step Numbers (1, 2, 3)**, and **Text** to the screenshot editor.
 - [ ] **Auto-Save & Format Picker:** Automatically save captures to `Pictures\Prism Captures\` in `PNG`, `WEBP`, or `JPG` with app-name timestamps.
