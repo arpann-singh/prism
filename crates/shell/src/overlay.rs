@@ -46,7 +46,7 @@ pub struct Cargo {
 
 /// Which island a panel grows out of, if it does.
 pub fn grows_from(st: &State, w: &What) -> Option<Island> {
-    if st.cfg.bar.floating_panels {
+    if st.cfg.bar.floating_panels || (matches!(w, What::Start) && st.cfg.bar.apps_dock != smooth_core::config::AppsDock::Inline) {
         None
     } else {
         panel_owner(w)

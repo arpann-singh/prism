@@ -1358,7 +1358,9 @@ impl App {
         let clips = g.clips_key && self.st.cfg.feeds.clipboard;
         keys::CLIPS.store(on && clips, Relaxed);
         keys::NOTES.store(on && self.st.cfg.home.notifications, Relaxed);
-        if win_only || alt_tab || on && (g.win_key || g.media_keys || clips) {
+        let prtsc = self.st.cfg.alerts.prtsc_menu;
+        keys::PRTSC.store(on && prtsc, Relaxed);
+        if win_only || alt_tab || on && (g.win_key || g.media_keys || clips || prtsc) {
             keys::start(self.link.post(Msg::Key));
         } else {
             keys::stop();

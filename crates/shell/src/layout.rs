@@ -158,16 +158,34 @@ pub fn beside_dock(st: &State, ctx: Ctx, from: Rect, s: (f32, f32), gap: f32) ->
     let w = s.0.min((ctx.w - 2.0 * MARGIN).max(1.0));
     let h = s.1.min((ctx.h - 2.0 * MARGIN).max(1.0));
     match st.cfg.bar.apps_dock {
-        AppsDock::Left => rect((from.right() + gap).min(ctx.w - w - MARGIN), ((ctx.h - h) / 2.0).clamp(MARGIN, (ctx.h - h - MARGIN).max(MARGIN)), w, h),
-        AppsDock::Right => rect((from.x - gap - w).max(MARGIN), ((ctx.h - h) / 2.0).clamp(MARGIN, (ctx.h - h - MARGIN).max(MARGIN)), w, h),
+        AppsDock::Left => {
+            let x = if from.w > 0.0 { from.right() + gap } else { MARGIN + bar::H + gap };
+            rect(x.min(ctx.w - w - MARGIN), ((ctx.h - h) / 2.0).clamp(MARGIN, (ctx.h - h - MARGIN).max(MARGIN)), w, h)
+        }
+        AppsDock::Right => {
+            let x = if from.w > 0.0 { from.x - gap - w } else { ctx.w - MARGIN - bar::H - gap - w };
+            rect(x.max(MARGIN), ((ctx.h - h) / 2.0).clamp(MARGIN, (ctx.h - h - MARGIN).max(MARGIN)), w, h)
+        }
         AppsDock::Top => {
             let x = ((ctx.w - w) / 2.0).clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
-            let y = if st.cfg.bar.edge == Edge::Bottom { from.bottom() + gap } else { from.y - gap - h };
+            let y = if from.w > 0.0 {
+                if st.cfg.bar.edge == Edge::Bottom { from.bottom() + gap } else { from.y - gap - h }
+            } else if st.cfg.bar.edge == Edge::Bottom {
+                MARGIN + bar::H + gap
+            } else {
+                ctx.h - MARGIN - bar::H - gap - h
+            };
             rect(x, y.clamp(MARGIN, (ctx.h - h - MARGIN).max(MARGIN)), w, h)
         }
         AppsDock::Stacked => {
             let x = ((ctx.w - w) / 2.0).clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
-            let y = if st.cfg.bar.edge == Edge::Bottom { from.y - gap - h } else { from.bottom() + gap };
+            let y = if from.w > 0.0 {
+                if st.cfg.bar.edge == Edge::Bottom { from.y - gap - h } else { from.bottom() + gap }
+            } else if st.cfg.bar.edge == Edge::Bottom {
+                ctx.h - MARGIN - bar::PILL_H - GAP - bar::H - gap - h
+            } else {
+                MARGIN + bar::PILL_H + GAP + bar::H + gap
+            };
             rect(x, y.clamp(MARGIN, (ctx.h - h - MARGIN).max(MARGIN)), w, h)
         }
         AppsDock::Inline => above(st, ctx, from, s, gap),

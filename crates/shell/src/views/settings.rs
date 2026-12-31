@@ -191,6 +191,7 @@ pub fn island_name(i: Island) -> &'static str {
         Island::Git => "Git status",
         Island::Desktops => "Virtual desktops",
         Island::Custom => "Custom command",
+        Island::Discord => "Discord",
         Island::Ai => tr("AI limits"),
         Island::Github => "GitHub",
         Island::ScreenTime => tr("Screen time"),
@@ -365,6 +366,7 @@ fn rows(l: &mut List, p: Page) {
             l.pick(tr("For how long"), "", picks!(cfg.alerts.seconds, alerts.seconds; tr("4 s") => 4, tr("6 s") => 6, tr("10 s") => 10, tr("20 s") => 20));
             l.toggle(tr("Offer login codes"), tr("A code from a message is one click from the clipboard"), cfg.alerts.codes, |c| c.alerts.codes ^= true);
             l.toggle(tr("Screenshots"), tr("They wait in the pill for a moment, to be dragged where you need them"), cfg.alerts.shots, |c| c.alerts.shots ^= true);
+            l.toggle("PrtSc Screenshot Menu", "Pressing PrintScreen toggles the Prism Screenshot Menu", cfg.alerts.prtsc_menu, |c| c.alerts.prtsc_menu ^= true);
             l.toggle("Privacy guard", "Highlight Status when mic or camera is in use", cfg.alerts.privacy_guard, |c| c.alerts.privacy_guard ^= true);
             l.section("Discord");
             l.toggle("Discord voice pill", "Show mic indicator and quick mute in the pill during voice calls", cfg.alerts.discord_voice, |c| c.alerts.discord_voice ^= true);

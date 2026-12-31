@@ -106,6 +106,7 @@ pub enum Island {
     Git,
     Desktops,
     Custom,
+    Discord,
     Ai,
     Github,
     ScreenTime,
@@ -128,6 +129,7 @@ impl Island {
         Island::Git,
         Island::Desktops,
         Island::Custom,
+        Island::Discord,
         Island::Ai,
         Island::Github,
         Island::ScreenTime,
@@ -315,6 +317,7 @@ pub struct Alerts {
     pub discord_client_id: String,
     pub antigravity: bool,
     pub privacy_guard: bool,
+    pub prtsc_menu: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -456,6 +459,7 @@ impl Default for Alerts {
             discord_client_id: String::new(),
             antigravity: true,
             privacy_guard: true,
+            prtsc_menu: true,
         }
     }
 }

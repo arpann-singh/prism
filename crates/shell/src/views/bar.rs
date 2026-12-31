@@ -110,6 +110,7 @@ fn detail(st: &State, i: Island) -> String {
         Island::Ports => format!("{} listening", st.ports.len()),
         Island::Git => st.git_out.clone(),
         Island::Custom => st.custom_out.clone(),
+        Island::Discord => if st.discord_in_voice() { "Live".into() } else { format!("{} unread", st.discord_unread()) },
         Island::Disk => s.disks.first().map_or(String::new(), |d| match st.cfg.bar.disk {
             DiskShows::Free => format!("{}: {}", d.letter, tr("{} free").replace("{}", &bytes(d.free))),
             DiskShows::Activity => format!("{}: {}", d.letter, tr("{} active").replace("{}", &percent(d.busy))),
@@ -160,6 +161,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::Ports => w("Dev ports"),
         Island::Git => w("Git"),
         Island::Custom => w("Custom"),
+        Island::Discord => Some(("Discord".into(), Act::Toggle(What::DiscordCall))),
         Island::Ai => w("AI limits"),
         Island::Github => w("GitHub"),
         Island::ScreenTime => w("Screen time"),
@@ -401,6 +403,20 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                 st.custom_out.clone()
             };
             f.text(&label, 12.5, 500, c.text);
+        }
+        Island::Discord => {
+            let live = st.discord_in_voice();
+            let unread = st.discord_unread();
+            f.icon(if live { g::MIC } else { g::HEADPHONES }, 14.0, if live { c.good } else if unread > 0 { c.warn } else { c.accent });
+            f.gap(6.0);
+            let txt = if live {
+                "Discord Live".to_string()
+            } else if unread > 0 {
+                format!("Discord ({unread})")
+            } else {
+                "Discord".to_string()
+            };
+            f.text(&txt, 12.5, 600, c.text);
         }
         Island::Memory => {
             let s = &st.stats;

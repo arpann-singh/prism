@@ -84,6 +84,7 @@ pub fn topics(w: &What) -> u32 {
         What::Widget(I::Memory | I::Cpu | I::Gpu | I::Disk | I::Network | I::Ports | I::Git | I::Custom) => STATS | ICONS,
         What::Island(I::Desktops) | What::Widget(I::Desktops) => 0,
         What::Island(I::Ai) | What::Widget(I::Ai) => LIMITS | CLOCK,
+        What::Island(I::Discord) => PILL | NOTES | PRIVACY | VIEW,
         What::Island(I::Github) | What::Widget(I::Github) => GITHUB,
         What::Island(I::ScreenTime) | What::Widget(I::ScreenTime) => SCREEN | ICONS | VIEW,
         What::Island(I::Wallpaper) | What::Widget(I::Wallpaper) => WALL | ICONS,
