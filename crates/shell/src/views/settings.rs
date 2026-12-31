@@ -188,6 +188,7 @@ pub fn island_name(i: Island) -> &'static str {
         Island::Disk => tr("Disks"),
         Island::Network => tr("Network"),
         Island::Ports => "Dev ports",
+        Island::Git => "Git status",
         Island::Desktops => "Virtual desktops",
         Island::Custom => "Custom command",
         Island::Ai => tr("AI limits"),
@@ -218,6 +219,25 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Step aside for games"), tr("Hides the bar in full-screen games. Win and Alt+Tab follow your shortcut settings"), cfg.games.step_aside, |c| c.games.step_aside ^= true);
         }
         Page::Look => {
+            l.section("Presets");
+            l.button("OLED Dark", "Deep solid dark glass with sharp corners", "Apply", Act::Set(Rc::new(|c| {
+                c.look.theme = Theme::Dark;
+                c.look.glass = Glass::Solid;
+                c.look.tint = 0.92;
+                c.look.radius = 16.0;
+            })));
+            l.button("Frosted Glass", "Live blur with balanced tint", "Apply", Act::Set(Rc::new(|c| {
+                c.look.theme = Theme::Auto;
+                c.look.glass = Glass::Live;
+                c.look.tint = 0.58;
+                c.look.radius = 0.0;
+            })));
+            l.button("Vibrant Prism", "Wallpaper-tinted glass with rounded corners", "Apply", Act::Set(Rc::new(|c| {
+                c.look.theme = Theme::Dark;
+                c.look.glass = Glass::Wallpaper;
+                c.look.tint = 0.68;
+                c.look.radius = 28.0;
+            })));
             l.section(tr("Glass"));
             l.pick(tr("Theme"), "", picks!(cfg.look.theme, look.theme; tr("Dark") => Theme::Dark, tr("Light") => Theme::Light, tr("Like Windows") => Theme::Auto));
             l.pick(
@@ -258,6 +278,7 @@ fn rows(l: &mut List, p: Page) {
             }
             l.toggle(tr("Floating panels"), tr("Open panels without moving the icons on the bar"), cfg.bar.floating_panels, |c| c.bar.floating_panels ^= true);
             l.toggle("Compact bar", "Tighter bar height for extra screen space", cfg.bar.compact, |c| c.bar.compact ^= true);
+            l.toggle("Hot corners", "Top-left: Alt+Tab · Top-right: Home · Bottom-right: Desktop", cfg.bar.hot_corners, |c| c.bar.hot_corners ^= true);
             l.pick(
                 tr("Hide by itself"),
                 tr("Touch the screen edge to bring it back"),
@@ -340,6 +361,7 @@ fn rows(l: &mut List, p: Page) {
             l.pick(tr("For how long"), "", picks!(cfg.alerts.seconds, alerts.seconds; tr("4 s") => 4, tr("6 s") => 6, tr("10 s") => 10, tr("20 s") => 20));
             l.toggle(tr("Offer login codes"), tr("A code from a message is one click from the clipboard"), cfg.alerts.codes, |c| c.alerts.codes ^= true);
             l.toggle(tr("Screenshots"), tr("They wait in the pill for a moment, to be dragged where you need them"), cfg.alerts.shots, |c| c.alerts.shots ^= true);
+            l.toggle("Privacy guard", "Highlight Status when mic or camera is in use", cfg.alerts.privacy_guard, |c| c.alerts.privacy_guard ^= true);
             l.section("Discord");
             l.toggle("Discord voice pill", "Show mic indicator and quick mute in the pill during voice calls", cfg.alerts.discord_voice, |c| c.alerts.discord_voice ^= true);
             l.pick(
@@ -507,6 +529,11 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Remember what I copy"), tr("Passwords from password managers are always skipped"), cfg.feeds.clipboard, |c| c.feeds.clipboard ^= true);
             l.section(tr("What goes online"));
             l.note(tr("GitHub is asked for new versions, unless you switch that off. The rest only if you switch it on: weather (Open-Meteo), calendars at the addresses you add, public contributions from GitHub. Web searches open in your browser."));
+            l.button("Backup config", "Save config.toml to config.backup.toml", "Backup", Act::BackupConfig);
+            let crash = smooth_platform::util::data_dir().join("crash.txt");
+            if crash.exists() {
+                l.button("Crash log", "crash.txt found in data folder", "Open", Act::Reveal(crash.to_string_lossy().into_owned()));
+            }
             l.button(tr("Your data"), "", tr("Open folder"), Act::Url(smooth_platform::util::data_dir().to_string_lossy().into_owned()));
         }
         Page::About => {
@@ -515,6 +542,11 @@ fn rows(l: &mut List, p: Page) {
             let _ = l.row(&title, "Custom fork · Upstream auto-updater disabled", 0.0);
             l.note("Maintained by arpann-singh · Fork of Smooth (GPL-3.0-only).");
             l.note(tr("Free software under the GPL 3.0 licence. An independent project, not connected with Microsoft."));
+            l.button("Backup config", "Save config.toml to config.backup.toml", "Backup", Act::BackupConfig);
+            let crash = smooth_platform::util::data_dir().join("crash.txt");
+            if crash.exists() {
+                l.button("Crash log", "crash.txt found in data folder", "Open", Act::Reveal(crash.to_string_lossy().into_owned()));
+            }
             l.button(tr("Your data"), "", tr("Open folder"), Act::Url(smooth_platform::util::data_dir().to_string_lossy().into_owned()));
             l.button(tr("Quit"), tr("The Windows taskbar comes back at once"), tr("Quit"), Act::Quit);
         }

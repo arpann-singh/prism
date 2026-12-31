@@ -103,6 +103,7 @@ pub enum Island {
     Disk,
     Network,
     Ports,
+    Git,
     Desktops,
     Custom,
     Ai,
@@ -124,6 +125,7 @@ impl Island {
         Island::Disk,
         Island::Network,
         Island::Ports,
+        Island::Git,
         Island::Desktops,
         Island::Custom,
         Island::Ai,
@@ -215,6 +217,9 @@ pub struct Bar {
     pub two_row_apps: bool,
     pub apps_dock: AppsDock,
     pub dock_hover_swap: bool,
+    pub hot_corners: bool,
+    pub git_repo: String,
+    pub workspaces: Vec<Workspace>,
     pub custom_cmd: String,
     pub custom_label: String,
     pub disk: DiskShows,
@@ -244,6 +249,13 @@ impl Bar {
 impl Bar {
     pub const ICON_SIZE_MIN: f32 = 16.0;
     pub const ICON_SIZE_MAX: f32 = 32.0;
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Workspace {
+    pub name: String,
+    pub apps: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -300,6 +312,7 @@ pub struct Alerts {
     pub discord_video_key: String,
     pub discord_client_id: String,
     pub antigravity: bool,
+    pub privacy_guard: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -391,6 +404,9 @@ impl Default for Bar {
             two_row_apps: false,
             apps_dock: AppsDock::Inline,
             dock_hover_swap: false,
+            hot_corners: false,
+            git_repo: String::new(),
+            workspaces: vec![],
             custom_cmd: String::new(),
             custom_label: String::new(),
             disk: DiskShows::Free,
@@ -436,6 +452,7 @@ impl Default for Alerts {
             discord_video_key: "Ctrl+Shift+V".into(),
             discord_client_id: String::new(),
             antigravity: true,
+            privacy_guard: true,
         }
     }
 }

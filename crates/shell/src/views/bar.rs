@@ -108,6 +108,7 @@ fn detail(st: &State, i: Island) -> String {
         Island::Gpu if s.gpu_vram_total > 0 => format!("{}: {} / {}", s.gpu_name, bytes(s.gpu_vram_used), bytes(s.gpu_vram_total)),
         Island::Gpu => s.gpu_name.clone(),
         Island::Ports => format!("{} listening", st.ports.len()),
+        Island::Git => st.git_out.clone(),
         Island::Custom => st.custom_out.clone(),
         Island::Disk => s.disks.first().map_or(String::new(), |d| match st.cfg.bar.disk {
             DiskShows::Free => format!("{}: {}", d.letter, tr("{} free").replace("{}", &bytes(d.free))),
@@ -157,6 +158,7 @@ fn whole(st: &State, i: Island) -> Option<(String, Act)> {
         Island::Disk => w("Disks"),
         Island::Network => w("Network"),
         Island::Ports => w("Dev ports"),
+        Island::Git => w("Git"),
         Island::Custom => w("Custom"),
         Island::Ai => w("AI limits"),
         Island::Github => w("GitHub"),
@@ -381,6 +383,12 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                 format!("{} ports", st.ports.len())
             };
             f.text(&txt, 12.5, 600, c.text);
+        }
+        Island::Git => {
+            f.icon(g::CODE, 14.0, c.accent);
+            f.gap(7.0);
+            let txt = if st.git_out.is_empty() { "Git" } else { &st.git_out };
+            f.text(txt, 12.5, 600, c.text);
         }
         Island::Custom => {
             f.icon(g::BOLT, 14.0, c.accent);

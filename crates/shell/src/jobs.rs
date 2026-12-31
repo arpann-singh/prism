@@ -35,8 +35,9 @@ pub enum Msg {
     Tray(os::tray::Event),
     Windows(os::wins::Change),
     Stats(os::stats::Stats, Option<Vec<os::stats::Process>>),
-    ExtraStats(Vec<(u16, String)>, String, Option<String>),
+    ExtraStats(Vec<(u16, String)>, String, Option<String>, String),
     DiscordRpc(Option<String>),
+    OcrDone(Option<String>),
     Copied(Copied),
     /// The pointer moves with something dragged out of the stash.
     Dragged,
@@ -233,13 +234,14 @@ pub fn discord_rpc(link: &Link, client_id: String) {
         link.send(Msg::DiscordRpc(os::discord::connect(&client_id)));
     });
 }
-pub fn extra_stats(link: &Link, ports: bool, cmd: String, agy: bool) {
+pub fn extra_stats(link: &Link, ports: bool, cmd: String, agy: bool, git_repo: String) {
     let link = link.clone();
     thread("extra_stats", move || {
         let p = if ports { os::stats::listening_ports() } else { vec![] };
         let c = if !cmd.trim().is_empty() { os::stats::run_custom_cmd(&cmd) } else { String::new() };
         let a = if agy { os::agents::antigravity_active() } else { None };
-        link.send(Msg::ExtraStats(p, c, a));
+        let g = if !git_repo.trim().is_empty() { os::stats::git_status(&git_repo) } else { String::new() };
+        link.send(Msg::ExtraStats(p, c, a, g));
     });
 }
 

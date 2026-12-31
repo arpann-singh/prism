@@ -132,6 +132,10 @@ impl App {
                 self.close(false);
                 wins::snap(h, side);
             }
+            Act::PinTop(h) => {
+                let on = wins::toggle_topmost(h);
+                self.say(if on { "Pinned on top" } else { "Unpinned from top" }, "");
+            }
             Act::Desktop(dir) => wins::switch_desktop(dir),
             Act::ShowDesktop => self.show_desktop(),
             Act::CloseWindow(h) => {
@@ -308,6 +312,18 @@ impl App {
                 let _ = self.to.audio.send(audio::Cmd::Device(id));
                 self.dirty |= topic::SOUND;
             }
+            Act::NextOutput => {
+                if self.st.sound.devices.len() > 1 {
+                    let cur = self.st.sound.devices.iter().position(|d| d.id == self.st.sound.device).unwrap_or(0);
+                    let next = &self.st.sound.devices[(cur + 1) % self.st.sound.devices.len()];
+                    let id = next.id.clone();
+                    let name = next.name.clone();
+                    self.st.sound.device.clone_from(&id);
+                    let _ = self.to.audio.send(audio::Cmd::Device(id));
+                    self.dirty |= topic::SOUND;
+                    self.say("Audio output", &name);
+                }
+            }
             Act::Mixer => {
                 self.st.mixer ^= true;
                 let _ = self.to.audio.send(audio::Cmd::Watch(self.st.mixer));
@@ -445,6 +461,42 @@ impl App {
                         let _ = smooth_platform::web::post_json(&url, &body);
                     });
                     self.say("Sent to Discord", "");
+                }
+            }
+            Act::OcrCopy(path) => {
+                let link = self.link.clone();
+                util::thread("ocr", move || {
+                    let txt = smooth_platform::image::ocr_file(std::path::Path::new(&path));
+                    link.send(crate::jobs::Msg::OcrDone(txt));
+                });
+            }
+            Act::Workspace(idx) => {
+                self.close(false);
+                if let Some(ws) = self.st.cfg.bar.workspaces.get(idx).cloned() {
+                    for app_id in ws.apps {
+                        self.launch(app_id, false);
+                    }
+                    self.say(&format!("Workspace: {}", ws.name), "");
+                }
+            }
+            Act::BackupConfig => {
+                let dir = util::data_dir();
+                let src = dir.join("config.toml");
+                let dst = dir.join("config.backup.toml");
+                if std::fs::copy(&src, &dst).is_ok() {
+                    self.say("Config backed up", "config.backup.toml");
+                }
+            }
+            Act::Capture(delay) => {
+                self.expect();
+                self.close(false);
+                if delay > 0 {
+                    util::thread("delay_snip", move || {
+                        std::thread::sleep(std::time::Duration::from_secs(delay as u64));
+                        let _ = apps::launch("ms-screenclip:", false);
+                    });
+                } else {
+                    let _ = apps::launch("ms-screenclip:", false);
                 }
             }
             Act::Quit => self.quit(),

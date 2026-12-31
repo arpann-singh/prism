@@ -131,6 +131,11 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
             }
         }
     }
+    for (idx, ws) in st.cfg.bar.workspaces.iter().enumerate() {
+        if let Some(s) = search::score(q, &ws.name) {
+            v.push(hit(&format!("Workspace: {}", ws.name), &format!("{} apps", ws.apps.len()), IconRef::Glyph(g::APPS), "Workspace", Act::Workspace(idx), s + 30));
+        }
+    }
     for a in &st.apps {
         if let Some(s) = search::score(q, &a.name) {
             // Something already open or pinned is more likely to be meant.
@@ -138,7 +143,7 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
             v.push(app_hit(st, &a.id, s + known));
         }
     }
-    let commands: [(&'static str, char, Act); 13] = [
+    let commands: [(&'static str, char, Act); 14] = [
         ("Settings", g::SETTINGS, Act::Open(What::Settings(Page::General))),
         ("Lock", g::LOCK, Act::Session(Session::Lock)),
         ("Sleep", g::MOON, Act::Session(Session::Sleep)),
@@ -147,7 +152,8 @@ pub fn results(st: &State, query: &str) -> Vec<Hit> {
         ("Sign out", g::SIGN_OUT, Act::Session(Session::SignOut)),
         ("Focus", g::FOCUS, Act::Focus),
         ("Quick settings", g::SETTINGS, Act::Open(What::Quick(Quick::Main))),
-        ("Screenshot", g::PICTURE, Act::Url("ms-screenclip:".into())),
+        ("Screenshot", g::PICTURE, Act::Open(What::Capture)),
+        ("Next audio output", g::SPEAKER, Act::NextOutput),
         ("Clipboard", g::STASH, Act::Open(What::Clips)),
         ("Colour picker", g::PICKER, Act::ColorPicker),
         ("Task Manager", g::SPEED, Act::Url("taskmgr.exe".into())),

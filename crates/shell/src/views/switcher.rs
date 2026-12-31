@@ -73,9 +73,14 @@ pub fn draw(ui: &mut Ui) {
             ui.center(&(i + 1).to_string(), t.cut_right(18.0), 11.0, 600, c.faint);
         }
         if on {
-            for (gl, side, tip) in [(g::RIGHT, 1i8, "Snap right"), (g::WINDOW, 0i8, "Maximize"), (g::LEFT, -1i8, "Snap left")] {
+            for (gl, act, tip) in [
+                (g::RIGHT, Act::Snap(*hwnd, 1), "Snap right"),
+                (g::WINDOW, Act::Snap(*hwnd, 0), "Maximize"),
+                (g::LEFT, Act::Snap(*hwnd, -1), "Snap left"),
+                (g::PIN, Act::PinTop(*hwnd), "Pin always on top"),
+            ] {
                 let b = t.cut_right(20.0);
-                ui.icon_button(b, gl, tip, Act::Snap(*hwnd, side));
+                ui.icon_button(b, gl, tip, act);
             }
         }
         ui.text(&win.title, t, 12.0, if on { 600 } else { 400 }, if on { c.text } else { c.dim });

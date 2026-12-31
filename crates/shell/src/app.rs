@@ -495,7 +495,7 @@ impl App {
             Some(What::Widget(i)) => Some(*i),
             _ => None,
         };
-        let measured = |i: &Island| matches!(i, Island::Memory | Island::Cpu | Island::Gpu | Island::Disk | Island::Network | Island::Ports | Island::Custom);
+        let measured = |i: &Island| matches!(i, Island::Memory | Island::Cpu | Island::Gpu | Island::Disk | Island::Network | Island::Ports | Island::Git | Island::Custom);
         let stats = self.st.cfg.alerts.antigravity || widget.is_some_and(|i| measured(&i)) || bar && self.st.cfg.bar.order.iter().any(measured);
         if stats && !self.waiting(Tick::Stats) {
             // Real numbers as soon as possible: the processor's load needs two looks.
@@ -580,9 +580,16 @@ impl App {
                 let _ = self.to.stats.send(ask);
                 let ports = widget == Some(Island::Ports) || (bar && self.st.cfg.bar.order.contains(&Island::Ports));
                 let custom = bar && self.st.cfg.bar.order.contains(&Island::Custom);
+                let git = widget == Some(Island::Git) || (bar && self.st.cfg.bar.order.contains(&Island::Git));
                 let agy = self.st.cfg.alerts.antigravity;
-                if ports || custom || agy {
-                    jobs::extra_stats(&self.link, ports, if custom { self.st.cfg.bar.custom_cmd.clone() } else { String::new() }, agy);
+                if ports || custom || agy || git {
+                    jobs::extra_stats(
+                        &self.link,
+                        ports,
+                        if custom { self.st.cfg.bar.custom_cmd.clone() } else { String::new() },
+                        agy,
+                        if git { self.st.cfg.bar.git_repo.clone() } else { String::new() },
+                    );
                 }
             }
             Tick::Pill => {
@@ -1027,15 +1034,23 @@ impl App {
                 }
                 self.dirty |= topic::STATS;
             }
-            Msg::ExtraStats(ports, custom, agy) => {
+            Msg::ExtraStats(ports, custom, agy, git) => {
                 st.ports = ports;
                 st.custom_out = custom;
                 st.agy_active = agy;
+                st.git_out = git;
                 self.dirty |= topic::STATS | topic::PILL;
             }
             Msg::DiscordRpc(user) => {
                 st.discord_rpc = user;
                 self.dirty |= topic::VIEW | topic::PILL;
+            }
+            Msg::OcrDone(Some(txt)) => {
+                let _ = self.copy(&txt);
+                self.say("Text copied (OCR)", &txt);
+            }
+            Msg::OcrDone(None) => {
+                self.say("No text found", "");
             }
             Msg::Copied(c) => self.copied(c),
             Msg::Dragged => self.drag_on(),
@@ -1557,10 +1572,34 @@ impl App {
             }
         }
     }
+    fn check_hot_corners(&mut self) {
+        let (cx, cy) = self.pointer();
+        let Some(s) = self.screens.iter().find(|s| cx >= s.m.x && cx < s.m.x + s.m.w && cy >= s.m.y && cy < s.m.y + s.m.h) else { return };
+        let m = &s.m;
+        let scale = s.scale.max(1.0);
+        let px = (cx - m.x) as f32 / scale;
+        let py = (cy - m.y) as f32 / scale;
+        let mw = m.w as f32 / scale;
+        let mh = m.h as f32 / scale;
+        if px <= 3.0 && py <= 3.0 && self.panel() != Some(&What::Switcher) {
+            self.open_switcher();
+        } else if px >= mw - 3.0 && py <= 3.0 && self.panel() != Some(&What::Home) {
+            self.open(What::Home, Some(m.id), None);
+        } else if px >= mw - 3.0 && py >= mh - 3.0 && self.panel().is_none() {
+            self.show_desktop();
+        }
+    }
+
     fn check_dock_hover(&mut self) {
         use smooth_core::config::{AppsDock, Edge};
         if !self.st.cfg.bar.dock_hover_swap || self.st.cfg.bar.apps_dock == AppsDock::Inline {
+            if self.st.cfg.bar.hot_corners {
+                self.check_hot_corners();
+            }
             return;
+        }
+        if self.st.cfg.bar.hot_corners {
+            self.check_hot_corners();
         }
         if self.panel() == Some(&What::Start) {
             return;

@@ -283,6 +283,9 @@ fn closer(ui: &mut Ui, i: &StashItem, a: Rect) {
     if !st.cfg.feeds.discord_webhook.is_empty() && matches!(i.kind, StashKind::Text(_) | StashKind::Code { .. }) {
         more.push((g::LINK, "Send to Discord", Act::DiscordSend(i.id)));
     }
+    if let Some(p) = i.face() {
+        more.push((g::TEXT, "Copy text (OCR)", Act::OcrCopy(p.into())));
+    }
     more.push(if i.pinned { (g::UNPIN, tr("Unpin"), Act::StashPin(i.id)) } else { (g::PIN, tr("Keep"), Act::StashPin(i.id)) });
     more.push((g::DELETE, tr("Delete"), Act::StashDelete(i.id)));
     for (glyph, label, act) in more.into_iter().rev() {
@@ -405,6 +408,7 @@ pub fn shot(ui: &mut Ui) {
     if st.cfg.alerts.discord_compress {
         ui.icon_button(foot.cut_right(36.0).center(34.0, 34.0), g::COPY, "Copy for Discord", Act::StashCopy(i.id));
     }
+    ui.icon_button(foot.cut_right(36.0).center(34.0, 34.0), g::TEXT, "Copy text (OCR)", Act::OcrCopy(p.into()));
     for (glyph, label, act) in [
         (g::DELETE, tr("Delete"), Act::StashDelete(i.id)),
         (keep.0, keep.1, Act::StashPin(i.id)),

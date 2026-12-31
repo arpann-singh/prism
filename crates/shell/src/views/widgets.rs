@@ -21,6 +21,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
     match w {
         What::Weather => (400.0, 376.0),
         What::DiscordCall => (330.0, if st.discord_unread() > 0 { 304.0 } else { 264.0 }),
+        What::Capture => (340.0, 128.0),
         What::Windows(id) => {
             let n = st.windows_on(id, ctx.monitor).len().max(1);
             let cols = n.min(4) as f32;
@@ -31,6 +32,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
             Island::Memory | Island::Cpu => (340.0, PAD * 2.0 + 30.0 + 92.0 + 34.0 + TOP as f32 * 38.0),
             Island::Gpu => (340.0, PAD * 2.0 + 30.0 + 130.0),
             Island::Ports => (340.0, (PAD * 2.0 + 44.0 + st.ports.len().max(1) as f32 * 36.0).min(max)),
+            Island::Git => (340.0, 140.0),
             Island::Custom => (340.0, 150.0),
             Island::Network => (340.0, PAD * 2.0 + 30.0 + 150.0 + 66.0),
             Island::Disk => (330.0, PAD * 2.0 + 34.0 + st.stats.disks.len().max(1) as f32 * 72.0 + 40.0),
@@ -64,6 +66,7 @@ pub fn draw(ui: &mut Ui, w: &What) {
     let i = match w {
         What::Weather => return weather(ui, a),
         What::DiscordCall => return discord_call(ui, a),
+        What::Capture => return capture_menu(ui, a),
         What::Windows(id) => return app_windows(ui, id),
         What::Carried(h) => {
             if let Some(w) = st.wins.iter().find(|w| w.hwnd == *h) {
@@ -107,6 +110,12 @@ pub fn draw(ui: &mut Ui, w: &What) {
             ui.text(if st.cfg.bar.custom_cmd.is_empty() { "Set bar.custom_cmd in config.toml" } else { &st.cfg.bar.custom_cmd }, a.cut_top(24.0), 12.0, 400, c.dim);
             a.cut_top(8.0);
             ui.text(if st.custom_out.is_empty() { "(no output)" } else { &st.custom_out }, a.cut_top(28.0), 14.0, 600, c.text);
+        }
+        Island::Git => {
+            title(ui, &mut a, "Git status", "");
+            ui.text(if st.cfg.bar.git_repo.is_empty() { "Set bar.git_repo in config.toml" } else { &st.cfg.bar.git_repo }, a.cut_top(24.0), 12.0, 400, c.dim);
+            a.cut_top(8.0);
+            ui.text(if st.git_out.is_empty() { "(no repo)" } else { &st.git_out }, a.cut_top(28.0), 14.0, 600, c.text);
         }
         Island::Cpu => {
             title(ui, &mut a, tr("Processor"), "");
@@ -238,6 +247,14 @@ fn top(ui: &mut Ui, mut a: Rect, memory: bool) {
         ui.right(&if memory { bytes(p.memory) } else { share(p.cpu) }, r.cut_right(74.0), 12.5, 600, c.text);
         ui.text(&st.app_name(&p.exe), r, 13.0, 400, c.text);
     }
+}
+
+fn capture_menu(ui: &mut Ui, mut a: Rect) {
+    title(ui, &mut a, "Screenshot Menu", "PrtSc");
+    let cols = a.cut_top(44.0).columns(3, 8.0);
+    ui.button(cols[0], Some(g::PICTURE), "Region", Kind::Primary, Act::Capture(0));
+    ui.button(cols[1], Some(g::TIMER), "3s Delay", Kind::Normal, Act::Capture(3));
+    ui.button(cols[2], Some(g::STASH), "Clips", Kind::Normal, Act::Open(What::Clips));
 }
 
 fn discord_call(ui: &mut Ui, mut a: Rect) {

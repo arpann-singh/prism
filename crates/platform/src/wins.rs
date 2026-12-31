@@ -349,6 +349,16 @@ pub fn close(h: isize) {
 pub fn hung(h: isize) -> bool {
     unsafe { IsHungAppWindow(hwnd(h)).as_bool() }
 }
+pub fn toggle_topmost(h: isize) -> bool {
+    unsafe {
+        let w = hwnd(h);
+        let ex = GetWindowLongW(w, GWL_EXSTYLE) as u32;
+        let on = (ex & WS_EX_TOPMOST.0) == 0;
+        let after = if on { HWND_TOPMOST } else { HWND_NOTOPMOST };
+        let _ = SetWindowPos(w, Some(after), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        on
+    }
+}
 /// Snap a window: -1 left half, 1 right half, 0 maximize, 2 center 75%.
 pub fn snap(h: isize, side: i8) {
     unsafe {

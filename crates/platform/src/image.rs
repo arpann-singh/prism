@@ -148,6 +148,25 @@ pub fn save_png(path: &std::path::Path, p: &Pixels) -> Result<()> {
     }
 }
 
+/// Offline OCR using Windows.Media.Ocr on an image file.
+pub fn ocr_file(path: &std::path::Path) -> Option<String> {
+    use windows::Graphics::Imaging::BitmapDecoder;
+    use windows::Media::Ocr::OcrEngine;
+    use windows::Storage::{FileAccessMode, StorageFile};
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let engine = OcrEngine::TryCreateFromUserProfileLanguages().ok()?;
+        let file = StorageFile::GetFileFromPathAsync(&HSTRING::from(path.as_os_str())).ok()?.join().ok()?;
+        let stream = file.OpenAsync(FileAccessMode::Read).ok()?.join().ok()?;
+        let dec = BitmapDecoder::CreateAsync(&stream).ok()?.join().ok()?;
+        let bmp = dec.GetSoftwareBitmapAsync().ok()?.join().ok()?;
+        let res = engine.RecognizeAsync(&bmp).ok()?.join().ok()?;
+        let text = res.Text().ok()?.to_string();
+        let trimmed = text.trim().to_string();
+        (!trimmed.is_empty()).then_some(trimmed)
+    }
+}
+
 /// Pixels of a GDI bitmap. Frees nothing.
 pub fn from_hbitmap(b: HBITMAP) -> Option<Pixels> {
     unsafe {

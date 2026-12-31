@@ -315,6 +315,38 @@ pub fn run_custom_cmd(cmd: &str) -> String {
     String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("").trim().chars().take(48).collect()
 }
 
+pub fn git_status(repo: &str) -> String {
+    use std::os::windows::process::CommandExt;
+    use std::process::{Command, Stdio};
+    let repo = repo.trim();
+    if repo.is_empty() {
+        return String::new();
+    }
+    let Ok(out) = Command::new("git")
+        .args(["-C", repo, "status", "-sb"])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW.0)
+        .output()
+    else {
+        return String::new();
+    };
+    if !out.status.success() {
+        return String::new();
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut lines = text.lines();
+    let head = lines.next().unwrap_or("").strip_prefix("## ").unwrap_or("").split("...").next().unwrap_or("").trim();
+    let dirty = lines.count();
+    if head.is_empty() {
+        String::new()
+    } else if dirty > 0 {
+        format!("{head} · {dirty}")
+    } else {
+        format!("{head} ✓")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
