@@ -627,6 +627,16 @@ impl App {
                 }
                 self.dirty |= topic::VIEW;
             }
+            Act::ShotPinScreen(id) => {
+                if let Some(p) = self.st.stash.get(id).and_then(|i| i.face()) {
+                    if let Ok(bytes) = std::fs::read(p) {
+                        if let Ok(px) = smooth_platform::image::decode(&bytes, 0) {
+                            smooth_platform::image::pin_to_screen(px);
+                            self.close(false);
+                        }
+                    }
+                }
+            }
             Act::AgreeSetup => {
                 self.st.setup_agreed ^= true;
                 self.dirty |= topic::VIEW;
@@ -757,7 +767,7 @@ impl App {
             a.dirty |= topic::EDIT;
         };
         match f {
-            Field::Search | Field::Filter | Field::Clips => {}
+            Field::Search | Field::Filter | Field::Clips | Field::Scratchpad => {}
             Field::ShotSearch => {
                 let q = text.trim().to_ascii_lowercase();
                 if let Some((_, full, words)) = &self.st.shot_ocr {

@@ -454,20 +454,21 @@ pub fn shot(ui: &mut Ui) {
     if st.cfg.alerts.discord_compress {
         ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::COPY, "Copy for Discord", Act::StashCopy(i.id));
     }
-    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::SEARCH, "Live Text & Search", Act::ShotOcrToggle);
-    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::KEY, "Auto-blur secrets", Act::ShotRedact);
-    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::BRUSH, "Extract Palette", Act::ShotPalette(i.id));
-    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::PICTURE, "Share-ready Card", Act::ShotCard(i.id));
-    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::CODE, "Copy Markdown", Act::ShotCopyMd(i.id));
-    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::LINK, "Copy Base64 URI", Act::ShotCopyBase64(i.id));
-    ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), g::TEXT, "Copy text (OCR)", Act::OcrCopy(p.into()));
+    ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::SEARCH, "Live Text & Search", Act::ShotOcrToggle);
+    ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::KEY, "Auto-blur secrets", Act::ShotRedact);
+    ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::BRUSH, "Extract Palette", Act::ShotPalette(i.id));
+    ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::PICTURE, "Share-ready Card", Act::ShotCard(i.id));
+    ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::WINDOW, "Pin to Screen", Act::ShotPinScreen(i.id));
+    ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::CODE, "Copy Markdown", Act::ShotCopyMd(i.id));
+    ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::LINK, "Copy Base64 URI", Act::ShotCopyBase64(i.id));
+    ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), g::TEXT, "Copy text (OCR)", Act::OcrCopy(p.into()));
     for (glyph, label, act) in [
         (g::DELETE, tr("Delete"), Act::StashDelete(i.id)),
         (keep.0, keep.1, Act::StashPin(i.id)),
         (g::FOLDER, tr("Show in folder"), Act::Reveal(p.into())),
         (g::EDIT, tr("Draw on it"), Act::Edit(p.into())),
     ] {
-        ui.icon_button(foot.cut_right(28.0).center(26.0, 26.0), glyph, label, act);
+        ui.icon_button(foot.cut_right(26.0).center(25.0, 25.0), glyph, label, act);
     }
     foot.cut_left(6.0);
     foot.cut_right(4.0);

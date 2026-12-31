@@ -7,13 +7,13 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 ## 1. Productivity & Window Management
 - [x] **1-Click Workspace Profiles:** Save favorite app + window-snap layouts (*Dev*, *Gaming*, *Study*) and launch/arrange them in one click from Start.
 - [x] **Screenshot OCR (Copy Text from Images):** Use Windows' built-in `Windows.Media.Ocr` API inside the Stash / Screenshot preview to copy text from any screenshot offline.
-- [ ] **Quick-Note Floating Scratchpad:** Persistent sticky note inside the Home panel (`Ctrl+Shift+N`) for fast jotting without opening another app.
+- [x] **Quick-Note Floating Scratchpad:** Persistent sticky note inside the Home panel (auto-saved to `scratchpad.txt`).
 - [x] **Always-on-Top / PiP Window Pin:** Pin any window (video, chat, terminal) as always-on-top directly from `Alt+Tab` or window previews.
 - [x] **Hot Corners:** Assign actions to screen corners (e.g., top-left = `Alt+Tab`, top-right = `Notifications`, bottom-right = `Show Desktop`).
 
 ## 2. Edge-Dock & Bar Polish
 - [ ] **Vertical Dock Magnification:** Smooth pointer magnification wave on **Left** and **Right** vertical Applications docks.
-- [ ] **Dock Auto-Hide Delay:** Configurable delay (`300ms` / `500ms` / `1s`) before the edge dock hides so quick diagonal mouse movements don't dismiss it.
+- [x] **Dock Auto-Hide Delay:** Configurable delay (`Instant` / `400 ms` / `800 ms`) before the edge dock hides so quick diagonal mouse movements don't dismiss it.
 - [x] **One-Click Theme Presets:** Built-in look presets in **Settings → Look** (`OLED Dark`, `Frosted Glass`, `Minimalist`, `Vibrant`) + JSON export/import.
 - [ ] **Pinned App Folders / Groups:** Group related pinned apps (*Dev*, *Social*, *Media*) into expandable bar tiles.
 - [ ] **Trackpad / Bar Edge-Swipe Gestures:** Scroll or swipe on the Status/Pill area to switch virtual desktops or adjust screen brightness.
@@ -32,8 +32,8 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 - [ ] **Antigravity Artifact Quick-Viewer:** Surface newly generated Antigravity artifacts and reports in Prism's Stash tab for instant drag-and-drop.
 
 ## 5. Discord & Media Enhancements
-- [ ] **Per-App Discord Volume Slider:** Control Discord's volume directly inside the **Discord Call** widget without opening `Win+Ctrl+V`.
-- [ ] **Live Voice Activity Waveform:** Pulsing mic ring / audio wave in `Discord Voice` when voice audio is active.
+- [x] **Per-App Discord Volume Slider:** Control Discord's volume directly inside the **Discord Call** widget without opening `Win+Ctrl+V`.
+- [x] **Live Voice Activity Waveform:** Pulsing mic ring & audio bars in the `Discord` island when voice audio is active.
 - [x] **Quick Message Box (via Webhook):** Send a quick message straight from the **Discord Call** widget using your configured webhook.
 - [ ] **Full OAuth2 RPC Voice Channel Info:** Extend `discord-ipc-0` to show the active voice channel name and speaker list.
 
@@ -50,7 +50,7 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 ## 8. Accessibility, Input & Multi-Monitor
 - [ ] **Per-Monitor Glass & Bar Settings:** Customize bar edge, compact mode, and accent tint independently per display.
 - [ ] **Keyboard-Only Bar Navigation (`Win+T`):** Step through every island and pinned app with arrow keys and `Enter` / `Menu`.
-- [ ] **Custom Sound Effects Pack:** Optional subtle mechanical/glass UI chimes for Focus complete, notifications, and dock reveal.
+- [x] **Custom Sound Effects Pack:** Optional subtle UI chimes for Focus completion and screenshots (**Settings → Alerts → UI chimes**).
 
 ## 9. PrintScreen (`PrtSc`) & Screenshot Menu
 - [x] **Custom `PrtSc` Glass Capture Menu:** Hook `PrtSc` to open a sleek glass capture toolbar with **Region**, **Full Screen**, **Window**, **3s / 5s Delay**, and **Clips** modes.
@@ -59,7 +59,7 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 - [x] **Instant Capture Action Bar:** Show 1-click **Copy for Discord**, **Live Text & Search**, **Auto-Blur Secrets**, **Copy Markdown**, **OCR Copy Text**, **Keep/Pin**, **Show in Folder**, **Draw on it**, and **Delete** right on the capture preview.
 - [x] **Interactive Text Selection & Search (Live Text):** Overlay recognized OCR word boxes on the screenshot so you can click words to **Copy**, click detected URLs to **Open**, or **Search** matching text directly in the preview.
 - [ ] **Smart Extractions (Table / Code / QR / Translate):** Preserve indentation or tab columns for code/tables, auto-detect QR codes, and quick-translate foreign text.
-- [ ] **Pin Snip to Screen (Always-on-Top):** Float any captured screenshot as a resizable, scroll-opacity, always-on-top reference card over your desktop.
+- [x] **Pin Snip to Screen (Always-on-Top):** Float any captured screenshot as a draggable, always-on-top borderless card over your desktop (`Right-click` or `Esc` to close).
 - [x] **Annotation & Redaction Tools:** **Auto-blur secrets** + **Share-ready Gradient Card** export (remaining: Pen/Highlighter, Arrows, Rectangles, Step Numbers).
 - [ ] **Scrolling / Long Capture:** Auto-scroll a window or webpage and stitch frames into a single tall PNG.
 - [x] **Auto-Save Screenshots:** Automatically save Full Screen & Window captures to `Pictures\Prism Captures\` with `YYYY-MM-DD_HH-MM-SS_<Mode>.png` naming (toggleable in **Settings → Alerts**).

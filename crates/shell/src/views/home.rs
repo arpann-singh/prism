@@ -113,6 +113,8 @@ pub fn draw(ui: &mut Ui) {
         let mut list = a.cut_top(LIST);
         a.cut_top(10.0);
         if on == Tab::Todo {
+            ui.field(list.cut_bottom(36.0), Field::Scratchpad, "Quick sticky note (auto-saved)…", Some(g::EDIT), 12.5);
+            list.cut_bottom(6.0);
             ui.field(list.cut_bottom(36.0), Field::Todo, tr("Add a to-do"), Some(g::ADD), 13.0);
             list.cut_bottom(6.0);
         }

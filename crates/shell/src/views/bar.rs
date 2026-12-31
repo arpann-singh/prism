@@ -433,6 +433,23 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
                 "Discord".to_string()
             };
             f.text(&txt, 12.5, 600, c.text);
+            if live {
+                f.gap(6.0);
+                let phase = (st.now.unsigned_abs() % 3) as usize;
+                f.add(14.0, |ui, wr| {
+                    for i in 0..3 {
+                        let h = if (i + phase) % 3 == 0 {
+                            12.0
+                        } else if (i + phase) % 3 == 1 {
+                            8.0
+                        } else {
+                            5.0
+                        };
+                        let br = rect(wr.x + i as f32 * 5.0, wr.cy() - h / 2.0, 3.0, h);
+                        ui.p.fill(br, 1.5, c.good);
+                    }
+                });
+            }
         }
         Island::Memory => {
             let s = &st.stats;

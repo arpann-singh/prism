@@ -119,6 +119,7 @@ pub enum Field {
     CustomCmd,
     CustomLabel,
     ShotSearch,
+    Scratchpad,
     Calendar,
     /// A file or address with limits.
     Limits,
@@ -262,6 +263,7 @@ pub enum Act {
     ShotCopyBase64(u64),
     ShotCard(u64),
     ShotPalette(u64),
+    ShotPinScreen(u64),
     AgreeSetup,
     InstallAndStart,
     Quit,
@@ -483,6 +485,7 @@ pub struct State {
     pub shot_ocr: Option<(u64, String, Vec<os::image::OcrWord>)>,
     pub shot_palette: Option<(u64, Vec<String>)>,
     pub last_capture: Option<Act>,
+    pub dock_leave: Option<Instant>,
 }
 
 impl State {
@@ -576,6 +579,7 @@ impl State {
             shot_ocr: None,
             shot_palette: None,
             last_capture: None,
+            dock_leave: None,
         }
     }
     pub fn today(&self) -> Date {

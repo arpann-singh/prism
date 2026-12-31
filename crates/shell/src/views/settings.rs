@@ -296,6 +296,11 @@ fn rows(l: &mut List, p: Page) {
             l.toggle("Compact bar", "Tighter bar height for extra screen space", cfg.bar.compact, |c| c.bar.compact ^= true);
             l.toggle("Hot corners", "Top-left: Alt+Tab · Top-right: Home · Bottom-right: Desktop", cfg.bar.hot_corners, |c| c.bar.hot_corners ^= true);
             l.pick(
+                "Dock auto-hide delay",
+                "Wait before hiding the edge dock when the pointer leaves",
+                picks!(cfg.bar.dock_hide_ms, bar.dock_hide_ms; "Instant" => 0, "400 ms" => 400, "800 ms" => 800),
+            );
+            l.pick(
                 tr("Hide by itself"),
                 tr("Touch the screen edge to bring it back"),
                 picks!(cfg.bar.hide, bar.hide; tr("Never") => Hide::Never, tr("When in the way") => Hide::Covered, tr("Always") => Hide::Always),
@@ -382,6 +387,7 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Screenshots"), tr("They wait in the pill for a moment, to be dragged where you need them"), cfg.alerts.shots, |c| c.alerts.shots ^= true);
             l.toggle("PrtSc Screenshot Menu", "Pressing PrintScreen toggles the Prism Screenshot Menu", cfg.alerts.prtsc_menu, |c| c.alerts.prtsc_menu ^= true);
             l.toggle("Auto-save screenshots", "Save Full Screen & Window captures to Pictures\\Prism Captures", cfg.alerts.shot_autosave, |c| c.alerts.shot_autosave ^= true);
+            l.toggle("UI chimes", "Play subtle chimes on Focus completion and screenshots", cfg.alerts.chimes, |c| c.alerts.chimes ^= true);
             l.toggle("Privacy guard", "Highlight Status when mic or camera is in use", cfg.alerts.privacy_guard, |c| c.alerts.privacy_guard ^= true);
             l.section("Discord");
             l.toggle("Discord voice pill", "Show mic indicator and quick mute in the pill during voice calls", cfg.alerts.discord_voice, |c| c.alerts.discord_voice ^= true);

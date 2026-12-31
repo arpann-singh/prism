@@ -344,6 +344,87 @@ pub fn card_export(path: &std::path::Path, accent_rgb: u32) -> Option<Pixels> {
     Some(Pixels { w, h, bgra })
 }
 
+/// Float an image in a borderless always-on-top window (drag anywhere, right-click or Esc to close).
+pub fn pin_to_screen(px: Pixels) {
+    std::thread::spawn(move || unsafe {
+        let mut w = px.w as i32;
+        let mut h = px.h as i32;
+        if w <= 0 || h <= 0 {
+            return;
+        }
+        let max_w = 720;
+        let max_h = 540;
+        if w > max_w || h > max_h {
+            let k = (max_w as f32 / w as f32).min(max_h as f32 / h as f32);
+            w = ((w as f32 * k) as i32).max(120);
+            h = ((h as f32 * k) as i32).max(80);
+        }
+        let cls = w!("PrismPinSnip");
+        let wc = WNDCLASSW { lpfnWndProc: Some(pin_proc), lpszClassName: cls, hCursor: LoadCursorW(None, IDC_SIZEALL).unwrap_or_default(), ..Default::default() };
+        RegisterClassW(&wc);
+        let sw = GetSystemMetrics(SM_CXSCREEN);
+        let sh = GetSystemMetrics(SM_CYSCREEN);
+        let data = Box::into_raw(Box::new(px));
+        let hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW, cls, w!("Prism Pin"), WS_POPUP | WS_VISIBLE | WS_BORDER, (sw - w) / 2, (sh - h) / 2, w, h, None, None, None, Some(data as _));
+        if hwnd.is_err() {
+            drop(Box::from_raw(data));
+            return;
+        }
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).into() {
+            let _ = TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    });
+}
+
+unsafe extern "system" fn pin_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    match msg {
+        WM_NCCREATE => {
+            let cs = &*(l.0 as *const CREATESTRUCTW);
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, cs.lpCreateParams as isize);
+            LRESULT(1)
+        }
+        WM_NCHITTEST => LRESULT(HTCAPTION as isize),
+        WM_NCRBUTTONUP | WM_NCLBUTTONDBLCLK => {
+            let _ = DestroyWindow(hwnd);
+            LRESULT(0)
+        }
+        WM_KEYDOWN if w.0 as u16 == 0x1B => {
+            let _ = DestroyWindow(hwnd);
+            LRESULT(0)
+        }
+        WM_PAINT => {
+            let mut ps = PAINTSTRUCT::default();
+            let hdc = BeginPaint(hwnd, &mut ps);
+            let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const Pixels;
+            if !ptr.is_null() {
+                let px = &*ptr;
+                let mut rc = RECT::default();
+                let _ = GetClientRect(hwnd, &mut rc);
+                let bi = BITMAPINFO {
+                    bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: px.w as i32, biHeight: -(px.h as i32), biPlanes: 1, biBitCount: 32, ..Default::default() },
+                    ..Default::default()
+                };
+                SetStretchBltMode(hdc, HALFTONE);
+                StretchDIBits(hdc, 0, 0, rc.right - rc.left, rc.bottom - rc.top, 0, 0, px.w as i32, px.h as i32, Some(px.bgra.as_ptr() as _), &bi, DIB_RGB_COLORS, SRCCOPY);
+            }
+            let _ = EndPaint(hwnd, &ps);
+            LRESULT(0)
+        }
+        WM_NCDESTROY => {
+            let ptr = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *mut Pixels;
+            if !ptr.is_null() {
+                drop(Box::from_raw(ptr));
+                SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
+            }
+            PostQuitMessage(0);
+            LRESULT(0)
+        }
+        _ => DefWindowProcW(hwnd, msg, w, l),
+    }
+}
+
 /// Pixelate normalized `[0..1]` rectangular regions in an image file.
 pub fn redact_boxes(path: &std::path::Path, boxes: &[(f32, f32, f32, f32)]) -> Option<Pixels> {
     let bytes = std::fs::read(path).ok()?;

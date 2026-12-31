@@ -790,6 +790,13 @@ impl App {
             Field::Filter => self.filter_switcher(),
             Field::Clips => self.first_clip(),
             Field::ShotSearch => self.dirty |= topic::VIEW,
+            Field::Scratchpad => {
+                if let Some(d) = std::env::var_os("LOCALAPPDATA") {
+                    let dir = std::path::PathBuf::from(d).join(smooth_core::APP);
+                    let _ = std::fs::create_dir_all(&dir);
+                    let _ = std::fs::write(dir.join("scratchpad.txt"), self.st.draft(Field::Scratchpad));
+                }
+            }
             _ => {}
         }
     }

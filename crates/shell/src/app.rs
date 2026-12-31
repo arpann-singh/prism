@@ -1077,6 +1077,11 @@ impl App {
                         let _ = os::image::save_png(&dir.join(name), &px);
                     }
                 }
+                if self.st.cfg.alerts.chimes {
+                    unsafe {
+                        let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(windows::Win32::UI::WindowsAndMessaging::MB_OK);
+                    }
+                }
                 let _ = os::clipboard::write(self.link_host(), &os::clipboard::Clip::Image(px));
             }
             Msg::Copied(c) => self.copied(c),
@@ -1667,13 +1672,26 @@ impl App {
         let on_bar = if bottom { py >= mh - bar_trigger } else { py <= bar_trigger };
         let want = if on_dock {
             self.revealed = Some(id);
+            self.st.dock_leave = None;
             Some(true)
-        } else if on_bar || self.st.dock_active {
-            if on_bar {
-                self.revealed = Some(id);
-            }
+        } else if on_bar {
+            self.revealed = Some(id);
+            self.st.dock_leave = None;
             Some(false)
+        } else if self.st.dock_active {
+            let delay = self.st.cfg.bar.dock_hide_ms;
+            if delay == 0 {
+                self.st.dock_leave = None;
+                Some(false)
+            } else {
+                let since = self.st.dock_leave.get_or_insert_with(Instant::now);
+                (since.elapsed() >= Duration::from_millis(delay as u64)).then(|| {
+                    self.st.dock_leave = None;
+                    false
+                })
+            }
         } else {
+            self.st.dock_leave = None;
             None
         };
         if let Some(active) = want {
@@ -1905,6 +1923,14 @@ impl App {
                     (Field::CustomLabel, &c.bar.custom_label),
                 ] {
                     self.st.drafts.insert(f, TextBox::new(t));
+                }
+                if let std::collections::btree_map::Entry::Vacant(e) = self.st.drafts.entry(Field::Scratchpad) {
+                    if let Some(d) = std::env::var_os("LOCALAPPDATA") {
+                        let note = std::path::PathBuf::from(d).join(smooth_core::APP).join("scratchpad.txt");
+                        if let Ok(s) = std::fs::read_to_string(note) {
+                            e.insert(TextBox::new(&s));
+                        }
+                    }
                 }
                 self.st.autostart = crate::install::autostart();
                 self.st.claude_ready = crate::install::claude_ready();
@@ -2273,8 +2299,10 @@ impl App {
         if t.focus {
             self.st.pomo_cycles += 1;
         }
-        unsafe {
-            let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(MB_ICONASTERISK);
+        if self.st.cfg.alerts.chimes {
+            unsafe {
+                let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(MB_ICONASTERISK);
+            }
         }
         let len = smooth_core::i18n::exact(t.total);
         let msg = if t.focus { format!("{} (Cycle #{})", tr("Focus is over"), self.st.pomo_cycles) } else { tr("Time is up").to_string() };

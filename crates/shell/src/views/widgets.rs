@@ -20,7 +20,12 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
     let max = ctx.h - 90.0;
     match w {
         What::Weather => (400.0, 376.0),
-        What::DiscordCall => (330.0, if st.discord_unread() > 0 { 304.0 } else { 264.0 } + if !st.cfg.feeds.discord_webhook.trim().is_empty() { 42.0 } else { 0.0 }),
+        What::DiscordCall => (
+            330.0,
+            if st.discord_unread() > 0 { 304.0 } else { 264.0 }
+                + if !st.cfg.feeds.discord_webhook.trim().is_empty() { 42.0 } else { 0.0 }
+                + if st.sound.sessions.iter().any(|s| s.exe.to_ascii_lowercase().contains("discord")) { 38.0 } else { 0.0 },
+        ),
         What::Capture => (400.0, 178.0),
         What::Windows(id) => {
             let n = st.windows_on(id, ctx.monitor).len().max(1);
@@ -288,6 +293,12 @@ fn discord_call(ui: &mut Ui, mut a: Rect) {
         let mr = a.cut_bottom(34.0);
         a.cut_bottom(8.0);
         ui.field(mr, Field::DiscordMsg, "Quick message to Discord…", Some(g::TEXT), 12.0);
+    }
+    if let Some(ds) = st.sound.sessions.iter().find(|s| s.exe.to_ascii_lowercase().contains("discord")) {
+        let sr = a.cut_bottom(32.0);
+        a.cut_bottom(6.0);
+        let v = if ds.muted { 0.0 } else { ds.volume };
+        ui.slider(sr, v, Some(g::SPEAKER), "Discord Volume", Slide::App(ds.exe.clone()));
     }
     if let Some(note) = st.notes.iter().rfind(|n| n.app.to_ascii_lowercase().contains("discord") || n.aumid.to_ascii_lowercase().contains("discord")) {
         let nr = a.cut_bottom(34.0);

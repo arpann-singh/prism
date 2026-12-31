@@ -221,6 +221,7 @@ pub struct Bar {
     pub two_row_apps: bool,
     pub apps_dock: AppsDock,
     pub dock_hover_swap: bool,
+    pub dock_hide_ms: u32,
     pub hot_corners: bool,
     pub git_repo: String,
     pub workspaces: Vec<Workspace>,
@@ -319,6 +320,8 @@ pub struct Alerts {
     pub privacy_guard: bool,
     pub prtsc_menu: bool,
     pub shot_autosave: bool,
+    pub focus_quiet: bool,
+    pub chimes: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -411,6 +414,7 @@ impl Default for Bar {
             two_row_apps: false,
             apps_dock: AppsDock::Inline,
             dock_hover_swap: false,
+            dock_hide_ms: 400,
             hot_corners: false,
             git_repo: String::new(),
             workspaces: vec![],
@@ -462,6 +466,8 @@ impl Default for Alerts {
             privacy_guard: true,
             prtsc_menu: true,
             shot_autosave: true,
+            focus_quiet: false,
+            chimes: true,
         }
     }
 }
