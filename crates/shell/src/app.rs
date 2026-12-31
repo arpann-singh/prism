@@ -1055,6 +1055,30 @@ impl App {
             Msg::OcrDone(None) => {
                 self.say("No text found", "");
             }
+            Msg::ShotOcr(id, res) => {
+                if let Some((txt, words)) = res {
+                    self.st.shot_ocr = Some((id, txt, words));
+                } else {
+                    self.st.shot_ocr = Some((id, String::new(), vec![]));
+                }
+                self.dirty |= topic::VIEW;
+            }
+            Msg::ShotCaptured(px, label) => {
+                smooth_platform::keys::mark_snip();
+                if self.st.cfg.alerts.shot_autosave {
+                    if let Some(u) = std::env::var_os("USERPROFILE") {
+                        let dir = std::path::PathBuf::from(u).join("Pictures").join("Prism Captures");
+                        let _ = std::fs::create_dir_all(&dir);
+                        let now = os::util::local_now();
+                        let d = smooth_core::date::Date::of(now);
+                        let t = now.rem_euclid(86400);
+                        let (hh, mm, ss) = (t / 3600, (t % 3600) / 60, t % 60);
+                        let name = format!("{:04}-{:02}-{:02}_{:02}-{:02}-{:02}_{}.png", d.y, d.m, d.d, hh, mm, ss, label);
+                        let _ = os::image::save_png(&dir.join(name), &px);
+                    }
+                }
+                let _ = os::clipboard::write(self.link_host(), &os::clipboard::Clip::Image(px));
+            }
             Msg::Copied(c) => self.copied(c),
             Msg::Dragged => self.drag_on(),
             Msg::Taken(yes) => self.taken(yes),

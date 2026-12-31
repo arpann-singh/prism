@@ -318,6 +318,7 @@ pub struct Alerts {
     pub antigravity: bool,
     pub privacy_guard: bool,
     pub prtsc_menu: bool,
+    pub shot_autosave: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -460,6 +461,7 @@ impl Default for Alerts {
             antigravity: true,
             privacy_guard: true,
             prtsc_menu: true,
+            shot_autosave: true,
         }
     }
 }

@@ -497,6 +497,95 @@ impl App {
                     let _ = util::open("ms-screenclip:");
                 });
             }
+            Act::CaptureFull(delay) => {
+                let mon = at.monitor;
+                let (mx, my, mw, mh) = self.screen(mon).map_or((0, 0, 1920, 1080), |s| (s.m.x, s.m.y, s.m.w, s.m.h));
+                let link = self.link.clone();
+                self.close(false);
+                util::thread("capture_full", move || {
+                    let ms = if delay > 0 { delay as u64 * 1000 } else { 180 };
+                    std::thread::sleep(std::time::Duration::from_millis(ms));
+                    if let Some(px) = smooth_platform::image::capture_rect(mx, my, mw, mh) {
+                        link.send(crate::jobs::Msg::ShotCaptured(px, "Screen".into()));
+                    }
+                });
+            }
+            Act::CaptureWindow => {
+                let link = self.link.clone();
+                self.close(false);
+                util::thread("capture_win", move || {
+                    std::thread::sleep(std::time::Duration::from_millis(200));
+                    if let Some(px) = smooth_platform::image::capture_active_window() {
+                        link.send(crate::jobs::Msg::ShotCaptured(px, "Window".into()));
+                    }
+                });
+            }
+            Act::ShotOcrToggle => {
+                self.st.shot_ocr_on ^= true;
+                if self.st.shot_ocr_on {
+                    self.st.drafts.entry(Field::ShotSearch).or_default();
+                    self.set_field(Some(Field::ShotSearch));
+                    if let Some(shot) = self.st.shot {
+                        let needs = self.st.shot_ocr.as_ref().is_none_or(|(id, _, _)| *id != shot.id);
+                        if needs {
+                            if let Some(path) = self.st.stash.get(shot.id).and_then(|i| i.face()).map(String::from) {
+                                let link = self.link.clone();
+                                util::thread("shot_ocr", move || {
+                                    let res = smooth_platform::image::ocr_words(std::path::Path::new(&path));
+                                    link.send(crate::jobs::Msg::ShotOcr(shot.id, res));
+                                });
+                            }
+                        }
+                    }
+                } else if self.st.field == Some(Field::ShotSearch) {
+                    self.set_field(None);
+                }
+                self.dirty |= topic::VIEW;
+            }
+            Act::ShotRedact => {
+                let Some(shot) = self.st.shot else { return };
+                let Some(path) = self.st.stash.get(shot.id).and_then(|i| i.face()).map(String::from) else { return };
+                let mut boxes = Vec::new();
+                if let Some((id, _, words)) = &self.st.shot_ocr {
+                    if *id == shot.id {
+                        for w in words {
+                            if is_sensitive_word(&w.text) {
+                                boxes.push((w.x, w.y, w.w, w.h));
+                            }
+                        }
+                    }
+                }
+                if boxes.is_empty() {
+                    if let Some((_, words)) = smooth_platform::image::ocr_words(std::path::Path::new(&path)) {
+                        for w in &words {
+                            if is_sensitive_word(&w.text) {
+                                boxes.push((w.x, w.y, w.w, w.h));
+                            }
+                        }
+                    }
+                }
+                if boxes.is_empty() {
+                    self.say("No sensitive text found", "No emails, IPs or keys detected");
+                } else if let Some(px) = smooth_platform::image::redact_boxes(std::path::Path::new(&path), &boxes) {
+                    let count = boxes.len();
+                    let _ = smooth_platform::image::save_png(std::path::Path::new(&path), &px);
+                    let _ = clipboard::write(self.link_host(), &clipboard::Clip::Image(px));
+                    self.st.icons.borrow_mut().clear();
+                    self.dirty |= topic::ICONS | topic::VIEW;
+                    self.say("Redacted sensitive data", &format!("{count} item(s) blurred & copied"));
+                }
+            }
+            Act::ShotCopyText(t) => {
+                let _ = self.copy(&t);
+                self.say("Copied from screenshot", &t);
+            }
+            Act::ShotCopyMd(id) => {
+                if let Some(p) = self.st.stash.get(id).and_then(|i| i.face()) {
+                    let md = format!("![screenshot](file:///{})", p.replace('\\', "/"));
+                    let _ = self.copy(&md);
+                    self.say("Markdown copied", &md);
+                }
+            }
             Act::AgreeSetup => {
                 self.st.setup_agreed ^= true;
                 self.dirty |= topic::VIEW;
@@ -628,6 +717,16 @@ impl App {
         };
         match f {
             Field::Search | Field::Filter | Field::Clips => {}
+            Field::ShotSearch => {
+                let q = text.trim().to_ascii_lowercase();
+                if let Some((_, full, words)) = &self.st.shot_ocr {
+                    let picked = if q.is_empty() { full.clone() } else { words.iter().filter(|w| w.text.to_ascii_lowercase().contains(&q)).map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ") };
+                    if !picked.is_empty() {
+                        let _ = self.copy(&picked);
+                        self.say("Copied matching text", &picked);
+                    }
+                }
+            }
             Field::Todo | Field::Agenda => {
                 let today = self.st.today();
                 // On another day's page a day has to be named only to mean a different one.
@@ -757,4 +856,16 @@ impl App {
         let old = self.st.now - 90 * 86400;
         self.st.own.retain(|e| e.start > old);
     }
+}
+
+fn is_sensitive_word(s: &str) -> bool {
+    let t = s.trim();
+    if t.contains('@') && t.contains('.') && t.len() >= 6 {
+        return true;
+    }
+    if ["sk-", "ghp_", "gho_", "github_pat_", "AIza", "xoxb-", "xoxp-"].iter().any(|p| t.starts_with(p)) && t.len() >= 12 {
+        return true;
+    }
+    let parts: Vec<&str> = t.split('.').collect();
+    parts.len() == 4 && parts.iter().all(|p| !p.is_empty() && p.parse::<u8>().is_ok())
 }

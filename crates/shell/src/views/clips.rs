@@ -373,7 +373,7 @@ fn framed(ui: &Ui, b: &smooth_compose::Bitmap, a: Rect) {
     ui.p.stroke(r, q, 1.0, ui.c.line);
 }
 
-const SHOT_W: f32 = 380.0;
+const SHOT_W: f32 = 430.0;
 const SHOT_PAD: f32 = 10.0;
 const SHOT_FOOT: f32 = 40.0;
 
@@ -382,7 +382,8 @@ fn shot_item(st: &State) -> Option<&StashItem> {
 }
 pub fn shot_size(st: &State) -> (f32, f32) {
     let shape = shot_item(st).and_then(|i| i.picture).map_or(0.6, |p| p.h as f32 / p.w.max(1) as f32);
-    (SHOT_W, SHOT_PAD + ((SHOT_W - 2.0 * SHOT_PAD) * shape).clamp(96.0, 250.0).round() + 8.0 + SHOT_FOOT + SHOT_PAD)
+    let ocr_bar = if st.shot_ocr_on { 44.0 } else { 0.0 };
+    (SHOT_W, SHOT_PAD + ocr_bar + ((SHOT_W - 2.0 * SHOT_PAD) * shape).clamp(96.0, 260.0).round() + 8.0 + SHOT_FOOT + SHOT_PAD)
 }
 /// The screenshot preview, ready to drag away, draw on, keep or delete.
 pub fn shot(ui: &mut Ui) {
@@ -390,32 +391,66 @@ pub fn shot(ui: &mut Ui) {
     let Some(i) = shot_item(st) else { return };
     let Some(p) = i.face() else { return };
     let mut a = ui.p.area().inset(SHOT_PAD, SHOT_PAD);
+    if st.shot_ocr_on {
+        let top = a.cut_top(36.0);
+        a.cut_top(8.0);
+        ui.field(top, Field::ShotSearch, "Search text or click any word…", Some(g::SEARCH), 13.0);
+    }
     let mut foot = a.cut_bottom(SHOT_FOOT);
     a.cut_bottom(8.0);
     ui.p.fill(a, 18.0, c.well);
+    let mut img_rect = None;
     if let Some(b) = st.icon(&format!("{BIG}{p}")) {
         let (w, h) = (b.w as f32, b.h as f32);
         let k = (a.w / w).min(a.h / h).min(2.0);
         let r = a.center(w * k, h * k);
         ui.p.image(&b, r, if r.h > a.h - 2.0 && r.w > a.w - 2.0 { 18.0 } else { 6.0 }, 1.0);
+        img_rect = Some(r);
     }
-    let s = ui.spot(a, &format!("{}: {}", tr("Screenshot"), tr("Draw on it")), 18.0, Act::Edit(p.into()));
-    s.alt = Act::Open(What::Menu(Menu::Stash(i.id)));
-    s.take = Some(i.id);
-    // Light over it would only dull the picture.
-    s.glow = None;
+    if st.shot_ocr_on {
+        if let (Some(r), Some((id, _, words))) = (img_rect, &st.shot_ocr) {
+            if *id == i.id {
+                let q = st.draft(Field::ShotSearch).trim().to_ascii_lowercase();
+                for w in words {
+                    let wr = rect(r.x + w.x * r.w, r.y + w.y * r.h, (w.w * r.w).max(6.0), (w.h * r.h).max(6.0));
+                    let matched = !q.is_empty() && w.text.to_ascii_lowercase().contains(&q);
+                    let is_url = w.text.starts_with("https://") || w.text.starts_with("http://");
+                    let fill = if matched {
+                        c.accent.alpha(0.45)
+                    } else if is_url {
+                        c.good.alpha(0.28)
+                    } else {
+                        c.text.alpha(0.10)
+                    };
+                    ui.p.fill(wr, 3.0, fill);
+                    let act = if is_url { Act::Url(w.text.clone()) } else { Act::ShotCopyText(w.text.clone()) };
+                    let tip = if is_url { format!("Open {}", w.text) } else { format!("Copy \"{}\"", w.text) };
+                    ui.spot(wr, &tip, 3.0, act);
+                }
+            }
+        }
+    } else {
+        let s = ui.spot(a, &format!("{}: {}", tr("Screenshot"), tr("Draw on it")), 18.0, Act::Edit(p.into()));
+        s.alt = Act::Open(What::Menu(Menu::Stash(i.id)));
+        s.take = Some(i.id);
+        // Light over it would only dull the picture.
+        s.glow = None;
+    }
     let keep = if i.pinned { (g::UNPIN, tr("Unpin")) } else { (g::PIN, tr("Keep")) };
     if st.cfg.alerts.discord_compress {
-        ui.icon_button(foot.cut_right(36.0).center(34.0, 34.0), g::COPY, "Copy for Discord", Act::StashCopy(i.id));
+        ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::COPY, "Copy for Discord", Act::StashCopy(i.id));
     }
-    ui.icon_button(foot.cut_right(36.0).center(34.0, 34.0), g::TEXT, "Copy text (OCR)", Act::OcrCopy(p.into()));
+    ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::SEARCH, "Live Text & Search", Act::ShotOcrToggle);
+    ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::KEY, "Auto-blur secrets", Act::ShotRedact);
+    ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::CODE, "Copy Markdown", Act::ShotCopyMd(i.id));
+    ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), g::TEXT, "Copy text (OCR)", Act::OcrCopy(p.into()));
     for (glyph, label, act) in [
         (g::DELETE, tr("Delete"), Act::StashDelete(i.id)),
         (keep.0, keep.1, Act::StashPin(i.id)),
         (g::FOLDER, tr("Show in folder"), Act::Reveal(p.into())),
         (g::EDIT, tr("Draw on it"), Act::Edit(p.into())),
     ] {
-        ui.icon_button(foot.cut_right(36.0).center(34.0, 34.0), glyph, label, act);
+        ui.icon_button(foot.cut_right(32.0).center(30.0, 30.0), glyph, label, act);
     }
     foot.cut_left(8.0);
     foot.cut_right(4.0);

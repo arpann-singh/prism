@@ -148,8 +148,18 @@ pub fn save_png(path: &std::path::Path, p: &Pixels) -> Result<()> {
     }
 }
 
-/// Offline OCR using Windows.Media.Ocr on an image file.
-pub fn ocr_file(path: &std::path::Path) -> Option<String> {
+/// A single word detected by offline OCR, with normalized `[0..1]` coordinates.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OcrWord {
+    pub text: String,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+}
+
+/// Offline OCR using Windows.Media.Ocr on an image file, returning full text and normalized word boxes.
+pub fn ocr_words(path: &std::path::Path) -> Option<(String, Vec<OcrWord>)> {
     use windows::Graphics::Imaging::BitmapDecoder;
     use windows::Media::Ocr::OcrEngine;
     use windows::Storage::{FileAccessMode, StorageFile};
@@ -160,11 +170,131 @@ pub fn ocr_file(path: &std::path::Path) -> Option<String> {
         let stream = file.OpenAsync(FileAccessMode::Read).ok()?.join().ok()?;
         let dec = BitmapDecoder::CreateAsync(&stream).ok()?.join().ok()?;
         let bmp = dec.GetSoftwareBitmapAsync().ok()?.join().ok()?;
+        let iw = bmp.PixelWidth().ok()?.max(1) as f32;
+        let ih = bmp.PixelHeight().ok()?.max(1) as f32;
         let res = engine.RecognizeAsync(&bmp).ok()?.join().ok()?;
         let text = res.Text().ok()?.to_string();
         let trimmed = text.trim().to_string();
-        (!trimmed.is_empty()).then_some(trimmed)
+        if trimmed.is_empty() {
+            return None;
+        }
+        let mut words = Vec::new();
+        if let Ok(lines) = res.Lines() {
+            for line in lines {
+                if let Ok(ws) = line.Words() {
+                    for w in ws {
+                        if let (Ok(t), Ok(r)) = (w.Text(), w.BoundingRect()) {
+                            words.push(OcrWord { text: t.to_string(), x: r.X / iw, y: r.Y / ih, w: r.Width / iw, h: r.Height / ih });
+                        }
+                    }
+                }
+            }
+        }
+        Some((trimmed, words))
     }
+}
+
+/// Offline OCR using Windows.Media.Ocr on an image file.
+pub fn ocr_file(path: &std::path::Path) -> Option<String> {
+    ocr_words(path).map(|(t, _)| t)
+}
+
+/// Capture a screen rectangle in virtual-screen coordinates.
+pub fn capture_rect(x: i32, y: i32, w: i32, h: i32) -> Option<Pixels> {
+    if w <= 0 || h <= 0 {
+        return None;
+    }
+    unsafe {
+        let screen = GetDC(None);
+        if screen.is_invalid() {
+            return None;
+        }
+        let mem = CreateCompatibleDC(Some(screen));
+        if mem.is_invalid() {
+            ReleaseDC(None, screen);
+            return None;
+        }
+        let bmp = CreateCompatibleBitmap(screen, w, h);
+        if bmp.is_invalid() {
+            let _ = DeleteDC(mem);
+            ReleaseDC(None, screen);
+            return None;
+        }
+        let old = SelectObject(mem, bmp.into());
+        let ok = BitBlt(mem, 0, 0, w, h, Some(screen), x, y, SRCCOPY | CAPTUREBLT).is_ok();
+        SelectObject(mem, old);
+        let mut px = ok.then(|| from_hbitmap(bmp)).flatten();
+        if let Some(p) = &mut px {
+            for q in p.bgra.as_chunks_mut::<4>().0 {
+                q[3] = 255;
+            }
+        }
+        let _ = DeleteObject(bmp.into());
+        let _ = DeleteDC(mem);
+        ReleaseDC(None, screen);
+        px
+    }
+}
+
+/// Capture the current foreground window.
+pub fn capture_active_window() -> Option<Pixels> {
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_invalid() {
+            return None;
+        }
+        let mut r = RECT::default();
+        GetWindowRect(hwnd, &mut r).ok()?;
+        capture_rect(r.left, r.top, r.right - r.left, r.bottom - r.top)
+    }
+}
+
+/// Pixelate normalized `[0..1]` rectangular regions in an image file.
+pub fn redact_boxes(path: &std::path::Path, boxes: &[(f32, f32, f32, f32)]) -> Option<Pixels> {
+    let bytes = std::fs::read(path).ok()?;
+    let mut px = decode(&bytes, 0).ok()?;
+    let (w, h) = (px.w as i32, px.h as i32);
+    if w <= 0 || h <= 0 {
+        return None;
+    }
+    let block = 10i32;
+    for &(nx, ny, nw, nh) in boxes {
+        let x0 = ((nx * w as f32).floor() as i32 - 4).clamp(0, w);
+        let y0 = ((ny * h as f32).floor() as i32 - 2).clamp(0, h);
+        let x1 = (((nx + nw) * w as f32).ceil() as i32 + 4).clamp(0, w);
+        let y1 = (((ny + nh) * h as f32).ceil() as i32 + 2).clamp(0, h);
+        let mut by = y0;
+        while by < y1 {
+            let ey = (by + block).min(y1);
+            let mut bx = x0;
+            while bx < x1 {
+                let ex = (bx + block).min(x1);
+                let mut sum = [0u32; 4];
+                let mut cnt = 0u32;
+                for yy in by..ey {
+                    for xx in bx..ex {
+                        let i = ((yy * w + xx) * 4) as usize;
+                        for c in 0..4 {
+                            sum[c] += px.bgra[i + c] as u32;
+                        }
+                        cnt += 1;
+                    }
+                }
+                if cnt > 0 {
+                    let avg = sum.map(|s| (s / cnt) as u8);
+                    for yy in by..ey {
+                        for xx in bx..ex {
+                            let i = ((yy * w + xx) * 4) as usize;
+                            px.bgra[i..i + 4].copy_from_slice(&avg);
+                        }
+                    }
+                }
+                bx = ex;
+            }
+            by = ey;
+        }
+    }
+    Some(px)
 }
 
 /// Pixels of a GDI bitmap. Frees nothing.

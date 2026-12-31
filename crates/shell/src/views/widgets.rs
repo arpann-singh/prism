@@ -21,7 +21,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
     match w {
         What::Weather => (400.0, 376.0),
         What::DiscordCall => (330.0, if st.discord_unread() > 0 { 304.0 } else { 264.0 }),
-        What::Capture => (340.0, 128.0),
+        What::Capture => (390.0, 178.0),
         What::Windows(id) => {
             let n = st.windows_on(id, ctx.monitor).len().max(1);
             let cols = n.min(4) as f32;
@@ -257,10 +257,15 @@ fn top(ui: &mut Ui, mut a: Rect, memory: bool) {
 
 fn capture_menu(ui: &mut Ui, mut a: Rect) {
     title(ui, &mut a, "Screenshot Menu", "PrtSc");
-    let cols = a.cut_top(44.0).columns(3, 8.0);
-    ui.button(cols[0], Some(g::PICTURE), "Region", Kind::Primary, Act::Capture(0));
-    ui.button(cols[1], Some(g::TIMER), "3s Delay", Kind::Normal, Act::Capture(3));
-    ui.button(cols[2], Some(g::STASH), "Clips", Kind::Normal, Act::Open(What::Clips));
+    let row1 = a.cut_top(44.0).columns(3, 8.0);
+    ui.button(row1[0], Some(g::PICTURE), "Region", Kind::Primary, Act::Capture(0));
+    ui.button(row1[1], Some(g::WINDOW), "Full Screen", Kind::Normal, Act::CaptureFull(0));
+    ui.button(row1[2], Some(g::APPS), "Window", Kind::Normal, Act::CaptureWindow);
+    a.cut_top(8.0);
+    let row2 = a.cut_top(44.0).columns(3, 8.0);
+    ui.button(row2[0], Some(g::TIMER), "3s Delay", Kind::Normal, Act::Capture(3));
+    ui.button(row2[1], Some(g::TIMER), "5s Delay", Kind::Normal, Act::CaptureFull(5));
+    ui.button(row2[2], Some(g::STASH), "Clips", Kind::Normal, Act::Open(What::Clips));
 }
 
 fn discord_call(ui: &mut Ui, mut a: Rect) {

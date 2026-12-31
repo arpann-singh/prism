@@ -53,10 +53,22 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 - [ ] **Custom Sound Effects Pack:** Optional subtle mechanical/glass UI chimes for Focus complete, notifications, and dock reveal.
 
 ## 9. PrintScreen (`PrtSc`) & Screenshot Menu
-- [x] **Custom `PrtSc` Glass Capture Menu:** Hook `PrtSc` to open a sleek glass capture toolbar with **Region**, **Window**, **Full Screen**, and **Delayed (3s / 5s)** modes.
-- [ ] **Instant Capture Action Bar:** Show 1-click **Copy**, **Save**, **Pin to Screen**, **OCR Copy Text**, **Annotate**, and **Send to Discord** right on the capture preview.
-- [ ] **Interactive Text Selection & Search (Live Text):** Overlay recognized OCR word boxes on the screenshot so you can drag-select specific text, **Copy** it, or **Search** the selected text directly in your browser or Start.
-- [ ] **Pin Snip to Screen (Always-on-Top):** Float any captured screenshot as a resizable, always-on-top reference card over your desktop.
-- [ ] **Annotation & Redaction Tools:** Add **Blur / Pixelate** (hide tokens/emails), **Arrows**, **Rectangles**, **Step Numbers (1, 2, 3)**, and **Text** to the screenshot editor.
-- [ ] **Auto-Save & Format Picker:** Automatically save captures to `Pictures\Prism Captures\` in `PNG`, `WEBP`, or `JPG` with app-name timestamps.
+- [x] **Custom `PrtSc` Glass Capture Menu:** Hook `PrtSc` to open a sleek glass capture toolbar with **Region**, **Full Screen**, **Window**, **3s / 5s Delay**, and **Clips** modes.
+- [x] **One-Click Full Screen & Active Window Capture:** Dedicated **Full Screen** and **Active Window** buttons right inside the `PrtSc` menu alongside **Region** and **Delay (`3s` / `5s`)**.
+- [ ] **Native Prism Region Selector + Pixel Loupe:** Borderless freeze-frame selector with an `8x` zoom loupe, live `W×H` dimensions, and instant hex color picker under the cursor.
+- [x] **Instant Capture Action Bar:** Show 1-click **Copy for Discord**, **Live Text & Search**, **Auto-Blur Secrets**, **Copy Markdown**, **OCR Copy Text**, **Keep/Pin**, **Show in Folder**, **Draw on it**, and **Delete** right on the capture preview.
+- [x] **Interactive Text Selection & Search (Live Text):** Overlay recognized OCR word boxes on the screenshot so you can click words to **Copy**, click detected URLs to **Open**, or **Search** matching text directly in the preview.
+- [ ] **Smart Extractions (Table / Code / QR / Translate):** Preserve indentation or tab columns for code/tables, auto-detect QR codes, and quick-translate foreign text.
+- [ ] **Pin Snip to Screen (Always-on-Top):** Float any captured screenshot as a resizable, scroll-opacity, always-on-top reference card over your desktop.
+- [ ] **Annotation & Redaction Tools:** Add **Pen / Highlighter**, **Arrows**, **Rectangles**, **Step Numbers (1, 2, 3)**, **Text**, and **Quick Crop & Rounded Shadow Card Padding**.
+- [ ] **Scrolling / Long Capture:** Auto-scroll a window or webpage and stitch frames into a single tall PNG.
+- [x] **Auto-Save Screenshots:** Automatically save Full Screen & Window captures to `Pictures\Prism Captures\` with `YYYY-MM-DD_HH-MM-SS_<Mode>.png` naming (toggleable in **Settings → Alerts**).
 - [ ] **Quick Region GIF / Video Clip:** Toggle from Screenshot to quick region recording in the `PrtSc` menu and drop the clip straight into Prism's Stash.
+- [ ] **Before/After Diff & Side-by-Side Compare:** Compare two recent captures in Stash with a draggable split slider (great for UI tweaks).
+- [ ] **Watermark & Privacy Stripper:** Automatically strip EXIF/metadata on export and optionally stamp a subtle timestamp or custom watermark.
+- [ ] **Repeat Last Region (`Shift+PrtSc`):** Re-capture the exact same screen coordinates with one keystroke for iterative UI checks or step-by-step guides.
+- [x] **Smart Auto-Blur Sensitive Data:** Detect emails, API keys/tokens, and IPv4 addresses via OCR and offer 1-click auto-redaction before copying.
+- [ ] **Multi-Monitor Capture Chooser:** Capture a specific display (`Display 1`, `Display 2`) or stitch all monitors into one panoramic image.
+- [ ] **Screenshot History Strip & Auto-Cleanup:** Filter saved captures by source app, star favorites, and auto-prune unpinned captures after a set number of days.
+- [x] **Copy as Markdown:** One-click export as `![screenshot](file:///...)` from the capture preview.
+- [ ] **Pixel Ruler & Palette Extractor:** Measure exact pixel distances/angles between two points on a capture and copy `HEX`/`RGB`/`HSL` color swatches.

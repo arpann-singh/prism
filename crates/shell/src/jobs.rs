@@ -38,6 +38,8 @@ pub enum Msg {
     ExtraStats(Vec<(u16, String)>, String, Option<String>, String),
     DiscordRpc(Option<String>),
     OcrDone(Option<String>),
+    ShotOcr(u64, Option<(String, Vec<os::image::OcrWord>)>),
+    ShotCaptured(Pixels, String),
     Copied(Copied),
     /// The pointer moves with something dragged out of the stash.
     Dragged,
