@@ -51,3 +51,11 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 - [ ] **Per-Monitor Glass & Bar Settings:** Customize bar edge, compact mode, and accent tint independently per display.
 - [ ] **Keyboard-Only Bar Navigation (`Win+T`):** Step through every island and pinned app with arrow keys and `Enter` / `Menu`.
 - [ ] **Custom Sound Effects Pack:** Optional subtle mechanical/glass UI chimes for Focus complete, notifications, and dock reveal.
+
+## 9. PrintScreen (`PrtSc`) & Screenshot Menu
+- [ ] **Custom `PrtSc` Glass Capture Menu:** Hook `PrtSc` to open a sleek glass capture toolbar with **Region**, **Window**, **Full Screen**, and **Delayed (3s / 5s)** modes.
+- [ ] **Instant Capture Action Bar:** Show 1-click **Copy**, **Save**, **Pin to Screen**, **OCR Copy Text**, **Annotate**, and **Send to Discord** right on the capture preview.
+- [ ] **Pin Snip to Screen (Always-on-Top):** Float any captured screenshot as a resizable, always-on-top reference card over your desktop.
+- [ ] **Annotation & Redaction Tools:** Add **Blur / Pixelate** (hide tokens/emails), **Arrows**, **Rectangles**, **Step Numbers (1, 2, 3)**, and **Text** to the screenshot editor.
+- [ ] **Auto-Save & Format Picker:** Automatically save captures to `Pictures\Prism Captures\` in `PNG`, `WEBP`, or `JPG` with app-name timestamps.
+- [ ] **Quick Region GIF / Video Clip:** Toggle from Screenshot to quick region recording in the `PrtSc` menu and drop the clip straight into Prism's Stash.
