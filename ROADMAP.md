@@ -36,3 +36,18 @@ A living checklist of planned enhancements, add-ons, and power-user features for
 - [ ] **Live Voice Activity Waveform:** Pulsing mic ring / audio wave in `Discord Voice` when voice audio is active.
 - [ ] **Quick Message Box (via Webhook):** Send a quick message straight from the **Discord Call** widget using your configured webhook.
 - [ ] **Full OAuth2 RPC Voice Channel Info:** Extend `discord-ipc-0` to show the active voice channel name and speaker list.
+
+## 6. Gaming & Fullscreen Experience
+- [ ] **Game FPS / Frame-Time Pill:** Lightweight overlay or bar pill showing live FPS/GPU temp while gaming or in borderless windowed mode.
+- [ ] **Auto-Power-Plan Switcher:** Automatically switch Windows Power Mode to **Best Performance** when launching a Steam/listed game and back to **Balanced** on exit.
+- [ ] **One-Click Game Capture / Clip Stash:** Bind a shortcut to grab the last screenshot or trigger Xbox Game Bar capture straight into Prism's Stash.
+
+## 7. Security, Backup & Diagnostics
+- [ ] **Config Backup & Restore:** One-click export/restore of `config.toml`, pins, and todos to a zip/folder or cloud-synced directory.
+- [ ] **Startup Apps Manager:** View and toggle Windows startup entries directly inside **Settings → General**.
+- [ ] **Live Diagnostics / Crash Viewer:** Built-in viewer in **Settings → About** for `%LOCALAPPDATA%\Prism\crash.txt` and live resource usage (CPU/RAM footprint of Prism itself).
+
+## 8. Accessibility, Input & Multi-Monitor
+- [ ] **Per-Monitor Glass & Bar Settings:** Customize bar edge, compact mode, and accent tint independently per display.
+- [ ] **Keyboard-Only Bar Navigation (`Win+T`):** Step through every island and pinned app with arrow keys and `Enter` / `Menu`.
+- [ ] **Custom Sound Effects Pack:** Optional subtle mechanical/glass UI chimes for Focus complete, notifications, and dock reveal.
