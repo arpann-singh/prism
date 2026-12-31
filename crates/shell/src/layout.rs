@@ -159,11 +159,11 @@ pub fn beside_dock(st: &State, ctx: Ctx, from: Rect, s: (f32, f32), gap: f32) ->
     let h = s.1.min((ctx.h - 2.0 * MARGIN).max(1.0));
     match st.cfg.bar.apps_dock {
         AppsDock::Left => {
-            let x = if from.w > 0.0 { from.right() + gap } else { MARGIN + bar::H + gap };
+            let x = if from.w > 0.0 && from.cx() < ctx.w * 0.5 { from.right() + gap } else { MARGIN + bar::H + gap };
             rect(x.min(ctx.w - w - MARGIN), ((ctx.h - h) / 2.0).clamp(MARGIN, (ctx.h - h - MARGIN).max(MARGIN)), w, h)
         }
         AppsDock::Right => {
-            let x = if from.w > 0.0 { from.x - gap - w } else { ctx.w - MARGIN - bar::H - gap - w };
+            let x = if from.w > 0.0 && from.cx() > ctx.w * 0.5 { from.x - gap - w } else { ctx.w - MARGIN - bar::H - gap - w };
             rect(x.max(MARGIN), ((ctx.h - h) / 2.0).clamp(MARGIN, (ctx.h - h - MARGIN).max(MARGIN)), w, h)
         }
         AppsDock::Top => {
