@@ -92,7 +92,17 @@ impl Sampler {
             self.drives.clear();
         }
         let (gpu_name, gpu_vram_used, gpu_vram_total) = gpu_info();
-        Stats { cpu: if first || dt == 0 { 0.0 } else { 1.0 - di as f32 / dt as f32 }, mem_used: m.ullTotalPhys - m.ullAvailPhys, mem_total: m.ullTotalPhys, disks: list, down, up, gpu_vram_used, gpu_vram_total, gpu_name }
+        Stats {
+            cpu: if first || dt == 0 { 0.0 } else { 1.0 - di as f32 / dt as f32 },
+            mem_used: m.ullTotalPhys - m.ullAvailPhys,
+            mem_total: m.ullTotalPhys,
+            disks: list,
+            down,
+            up,
+            gpu_vram_used,
+            gpu_vram_total,
+            gpu_name,
+        }
     }
 
     /// Partitions of one drive share its activity, as in Task Manager.
@@ -303,13 +313,7 @@ pub fn run_custom_cmd(cmd: &str) -> String {
     if cmd.is_empty() {
         return String::new();
     }
-    let Ok(out) = Command::new("cmd")
-        .args(["/C", cmd])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW.0)
-        .output()
-    else {
+    let Ok(out) = Command::new("cmd").args(["/C", cmd]).stdin(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).output() else {
         return String::new();
     };
     String::from_utf8_lossy(&out.stdout).lines().next().unwrap_or("").trim().chars().take(48).collect()
@@ -322,13 +326,7 @@ pub fn git_status(repo: &str) -> String {
     if repo.is_empty() {
         return String::new();
     }
-    let Ok(out) = Command::new("git")
-        .args(["-C", repo, "status", "-sb"])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW.0)
-        .output()
-    else {
+    let Ok(out) = Command::new("git").args(["-C", repo, "status", "-sb"]).stdin(Stdio::null()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW.0).output() else {
         return String::new();
     };
     if !out.status.success() {

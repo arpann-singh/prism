@@ -20,11 +20,7 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
     let mid = order.iter().position(|i| *i == Island::Pill).unwrap_or(0);
     let dock = st.cfg.bar.apps_dock;
     let detached = dock != AppsDock::Inline && order.contains(&Island::Apps);
-    let mut items: Vec<_> = order
-        .iter()
-        .filter(|i| !(detached && **i == Island::Apps))
-        .map(|i| Item { kind: *i, w: if *i == Island::Apps { 0.0 } else { bar::size(st, sh, *ctx, *i).0 } })
-        .collect();
+    let mut items: Vec<_> = order.iter().filter(|i| !(detached && **i == Island::Apps)).map(|i| Item { kind: *i, w: if *i == Island::Apps { 0.0 } else { bar::size(st, sh, *ctx, *i).0 } }).collect();
     // Keep the user's position in the order even when all favourite apps are closed.
     items.retain(|i| i.kind != Island::Tray || i.w > 0.0);
     let tasks = st.tasks_on(ctx.monitor);
@@ -50,11 +46,7 @@ pub fn islands(st: &State, sh: &Shared, ctx: &mut Ctx, grown: Option<(Island, (f
         }
     } else {
         // The apps take what the others leave.
-        let target = if st.cfg.bar.apps_priority {
-            tasks.iter().filter(|t| t.pinned).count().max(n.min(4))
-        } else {
-            n.min(4)
-        };
+        let target = if st.cfg.bar.apps_priority { tasks.iter().filter(|t| t.pinned).count().max(n.min(4)) } else { n.min(4) };
         loop {
             let others: f32 = items.iter().filter(|i| i.kind != Island::Apps).map(|i| i.w + GAP).sum();
             let (least, room) = (10.0 + bar::SLOT, ctx.w - MARGIN * 2.0 - others);
@@ -169,7 +161,11 @@ pub fn beside_dock(st: &State, ctx: Ctx, from: Rect, s: (f32, f32), gap: f32) ->
         AppsDock::Top => {
             let x = ((ctx.w - w) / 2.0).clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
             let y = if from.w > 0.0 {
-                if st.cfg.bar.edge == Edge::Bottom { from.bottom() + gap } else { from.y - gap - h }
+                if st.cfg.bar.edge == Edge::Bottom {
+                    from.bottom() + gap
+                } else {
+                    from.y - gap - h
+                }
             } else if st.cfg.bar.edge == Edge::Bottom {
                 MARGIN + bar::H + gap
             } else {
@@ -180,7 +176,11 @@ pub fn beside_dock(st: &State, ctx: Ctx, from: Rect, s: (f32, f32), gap: f32) ->
         AppsDock::Stacked => {
             let x = ((ctx.w - w) / 2.0).clamp(MARGIN, (ctx.w - w - MARGIN).max(MARGIN));
             let y = if from.w > 0.0 {
-                if st.cfg.bar.edge == Edge::Bottom { from.y - gap - h } else { from.bottom() + gap }
+                if st.cfg.bar.edge == Edge::Bottom {
+                    from.y - gap - h
+                } else {
+                    from.bottom() + gap
+                }
             } else if st.cfg.bar.edge == Edge::Bottom {
                 ctx.h - MARGIN - bar::PILL_H - GAP - bar::H - gap - h
             } else {

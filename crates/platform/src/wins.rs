@@ -388,13 +388,7 @@ pub fn switch_desktop(dir: i8) {
     let arrow = if dir < 0 { VK_LEFT } else { VK_RIGHT };
     let key = |vk: VIRTUAL_KEY, up: bool| INPUT {
         r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 {
-            ki: KEYBDINPUT {
-                wVk: vk,
-                dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) },
-                ..Default::default()
-            },
-        },
+        Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: vk, dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) }, ..Default::default() } },
     };
     let seq = [key(VK_LWIN, false), key(VK_LCONTROL, false), key(arrow, false), key(arrow, true), key(VK_LCONTROL, true), key(VK_LWIN, true)];
     unsafe {
@@ -430,13 +424,7 @@ pub fn send_combo(combo: &str) {
     let Some(vk) = main else { return };
     let key = |k: VIRTUAL_KEY, up: bool| INPUT {
         r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 {
-            ki: KEYBDINPUT {
-                wVk: k,
-                dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) },
-                ..Default::default()
-            },
-        },
+        Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) }, ..Default::default() } },
     };
     let mut seq = Vec::with_capacity(mods.len() * 2 + 2);
     for &m in &mods {

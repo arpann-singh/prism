@@ -79,7 +79,7 @@ pub fn antigravity_recent() -> Vec<(String, String)> {
             Some((mod_time, name, e.path().to_string_lossy().into_owned()))
         })
         .collect();
-    items.sort_by(|a, b| b.0.cmp(&a.0));
+    items.sort_by_key(|a| std::cmp::Reverse(a.0));
     items.into_iter().take(8).map(|(_, n, p)| (n, p)).collect()
 }
 

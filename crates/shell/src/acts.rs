@@ -704,7 +704,9 @@ impl App {
                     self.say(tr("There is no such file"), &from);
                 }
             }
-            Field::Name | Field::Font | Field::Github | Field::DiscordWebhook | Field::DiscordMuteKey | Field::DiscordDeafenKey | Field::DiscordVideoKey | Field::DiscordClientId => self.set_field(None),
+            Field::Name | Field::Font | Field::Github | Field::DiscordWebhook | Field::DiscordMuteKey | Field::DiscordDeafenKey | Field::DiscordVideoKey | Field::DiscordClientId => {
+                self.set_field(None)
+            }
         }
     }
     /// Fields that hold a setting take effect when they are left.

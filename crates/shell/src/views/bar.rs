@@ -110,7 +110,13 @@ fn detail(st: &State, i: Island) -> String {
         Island::Ports => format!("{} listening", st.ports.len()),
         Island::Git => st.git_out.clone(),
         Island::Custom => st.custom_out.clone(),
-        Island::Discord => if st.discord_in_voice() { "Live".into() } else { format!("{} unread", st.discord_unread()) },
+        Island::Discord => {
+            if st.discord_in_voice() {
+                "Live".into()
+            } else {
+                format!("{} unread", st.discord_unread())
+            }
+        }
         Island::Disk => s.disks.first().map_or(String::new(), |d| match st.cfg.bar.disk {
             DiskShows::Free => format!("{}: {}", d.letter, tr("{} free").replace("{}", &bytes(d.free))),
             DiskShows::Activity => format!("{}: {}", d.letter, tr("{} active").replace("{}", &percent(d.busy))),
@@ -407,7 +413,17 @@ fn island(f: &mut Flow, st: &State, ctx: Ctx, i: Island) {
         Island::Discord => {
             let live = st.discord_in_voice();
             let unread = st.discord_unread();
-            f.icon(if live { g::MIC } else { g::HEADPHONES }, 14.0, if live { c.good } else if unread > 0 { c.warn } else { c.accent });
+            f.icon(
+                if live { g::MIC } else { g::HEADPHONES },
+                14.0,
+                if live {
+                    c.good
+                } else if unread > 0 {
+                    c.warn
+                } else {
+                    c.accent
+                },
+            );
             f.gap(6.0);
             let txt = if live {
                 "Discord Live".to_string()
@@ -740,9 +756,15 @@ fn pill(f: &mut Flow, st: &State) {
             f.gap(6.0);
             f.text("Discord Voice", 13.0, 600, c.text);
             f.gap(8.0);
-            f.add(28.0, |ui, r| { ui.icon_button(r.center(26.0, 26.0), g::MUTE, "Mute mic", Act::DiscordMute); });
-            f.add(28.0, |ui, r| { ui.icon_button(r.center(26.0, 26.0), g::HEADPHONES, "Deafen", Act::DiscordDeafen); });
-            f.add(28.0, |ui, r| { ui.icon_button(r.center(26.0, 26.0), g::CAMERA, "Video", Act::DiscordVideo); });
+            f.add(28.0, |ui, r| {
+                ui.icon_button(r.center(26.0, 26.0), g::MUTE, "Mute mic", Act::DiscordMute);
+            });
+            f.add(28.0, |ui, r| {
+                ui.icon_button(r.center(26.0, 26.0), g::HEADPHONES, "Deafen", Act::DiscordDeafen);
+            });
+            f.add(28.0, |ui, r| {
+                ui.icon_button(r.center(26.0, 26.0), g::CAMERA, "Video", Act::DiscordVideo);
+            });
             f.gap(10.0);
         }
         Pill::Antigravity => {

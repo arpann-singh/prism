@@ -1623,8 +1623,20 @@ impl App {
         let on_dock = match self.st.cfg.bar.apps_dock {
             AppsDock::Left => px <= trigger,
             AppsDock::Right => px >= mw - trigger,
-            AppsDock::Top => if bottom { py <= trigger } else { py >= mh - trigger },
-            AppsDock::Stacked => if bottom { (mh - 102.0..=mh - 52.0).contains(&py) } else { (52.0..=102.0).contains(&py) },
+            AppsDock::Top => {
+                if bottom {
+                    py <= trigger
+                } else {
+                    py >= mh - trigger
+                }
+            }
+            AppsDock::Stacked => {
+                if bottom {
+                    (mh - 102.0..=mh - 52.0).contains(&py)
+                } else {
+                    (52.0..=102.0).contains(&py)
+                }
+            }
             AppsDock::Inline => false,
         };
         let bar_trigger = if s.side == Side::Here && !self.st.dock_active { 50.0 } else { 3.0 };
@@ -1857,15 +1869,15 @@ impl App {
             What::Settings(_) => {
                 let c = &self.st.cfg;
                 for (f, t) in [
-            (Field::Name, &c.general.name),
-            (Field::Font, &c.look.font),
-            (Field::Github, &c.feeds.github),
-            (Field::DiscordWebhook, &c.feeds.discord_webhook),
-            (Field::DiscordMuteKey, &c.alerts.discord_mute_key),
-            (Field::DiscordDeafenKey, &c.alerts.discord_deafen_key),
-            (Field::DiscordVideoKey, &c.alerts.discord_video_key),
-            (Field::DiscordClientId, &c.alerts.discord_client_id),
-        ] {
+                    (Field::Name, &c.general.name),
+                    (Field::Font, &c.look.font),
+                    (Field::Github, &c.feeds.github),
+                    (Field::DiscordWebhook, &c.feeds.discord_webhook),
+                    (Field::DiscordMuteKey, &c.alerts.discord_mute_key),
+                    (Field::DiscordDeafenKey, &c.alerts.discord_deafen_key),
+                    (Field::DiscordVideoKey, &c.alerts.discord_video_key),
+                    (Field::DiscordClientId, &c.alerts.discord_client_id),
+                ] {
                     self.st.drafts.insert(f, TextBox::new(t));
                 }
                 self.st.autostart = crate::install::autostart();
@@ -2239,11 +2251,7 @@ impl App {
             let _ = windows::Win32::System::Diagnostics::Debug::MessageBeep(MB_ICONASTERISK);
         }
         let len = smooth_core::i18n::exact(t.total);
-        let msg = if t.focus {
-            format!("{} (Cycle #{})", tr("Focus is over"), self.st.pomo_cycles)
-        } else {
-            tr("Time is up").to_string()
-        };
+        let msg = if t.focus { format!("{} (Cycle #{})", tr("Focus is over"), self.st.pomo_cycles) } else { tr("Time is up").to_string() };
         self.say(&msg, &len);
         self.dirty |= topic::TIMER;
     }

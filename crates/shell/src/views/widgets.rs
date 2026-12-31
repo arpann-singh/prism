@@ -42,7 +42,7 @@ pub fn size(st: &State, ctx: Ctx, w: &What) -> (f32, f32) {
             Island::Wallpaper => (440.0, 460.0f32.min(max)),
             Island::Apps => {
                 let n = st.tasks_on(ctx.monitor).len().max(1);
-                let cols = n.min(5).max(3) as f32;
+                let cols = n.clamp(3, 5) as f32;
                 let rows = n.div_ceil(5).min(4) as f32;
                 (cols * 86.0 + 36.0, (rows * 88.0 + 68.0).min(max))
             }
@@ -208,7 +208,13 @@ pub fn draw(ui: &mut Ui, w: &What) {
                 }
                 ui.center(&name, rect(r.x + 4.0, r.bottom() - 24.0, r.w - 8.0, 18.0), 11.0, if on { 600 } else { 400 }, c.text);
                 if !t.windows.is_empty() {
-                    let col = if st.alert(t) { c.warn } else if on { c.accent } else { c.dim };
+                    let col = if st.alert(t) {
+                        c.warn
+                    } else if on {
+                        c.accent
+                    } else {
+                        c.dim
+                    };
                     ui.p.fill(rect(r.cx() - 6.0, r.y + 51.0, 12.0, 3.0), 1.5, col);
                 }
             }

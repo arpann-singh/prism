@@ -225,24 +225,39 @@ fn rows(l: &mut List, p: Page) {
         }
         Page::Look => {
             l.section("Presets");
-            l.button("OLED Dark", "Deep solid dark glass with sharp corners", "Apply", Act::Set(Rc::new(|c| {
-                c.look.theme = Theme::Dark;
-                c.look.glass = Glass::Solid;
-                c.look.tint = 0.92;
-                c.look.radius = 16.0;
-            })));
-            l.button("Frosted Glass", "Live blur with balanced tint", "Apply", Act::Set(Rc::new(|c| {
-                c.look.theme = Theme::Auto;
-                c.look.glass = Glass::Live;
-                c.look.tint = 0.58;
-                c.look.radius = 0.0;
-            })));
-            l.button("Vibrant Prism", "Wallpaper-tinted glass with rounded corners", "Apply", Act::Set(Rc::new(|c| {
-                c.look.theme = Theme::Dark;
-                c.look.glass = Glass::Wallpaper;
-                c.look.tint = 0.68;
-                c.look.radius = 28.0;
-            })));
+            l.button(
+                "OLED Dark",
+                "Deep solid dark glass with sharp corners",
+                "Apply",
+                Act::Set(Rc::new(|c| {
+                    c.look.theme = Theme::Dark;
+                    c.look.glass = Glass::Solid;
+                    c.look.tint = 0.92;
+                    c.look.radius = 16.0;
+                })),
+            );
+            l.button(
+                "Frosted Glass",
+                "Live blur with balanced tint",
+                "Apply",
+                Act::Set(Rc::new(|c| {
+                    c.look.theme = Theme::Auto;
+                    c.look.glass = Glass::Live;
+                    c.look.tint = 0.58;
+                    c.look.radius = 0.0;
+                })),
+            );
+            l.button(
+                "Vibrant Prism",
+                "Wallpaper-tinted glass with rounded corners",
+                "Apply",
+                Act::Set(Rc::new(|c| {
+                    c.look.theme = Theme::Dark;
+                    c.look.glass = Glass::Wallpaper;
+                    c.look.tint = 0.68;
+                    c.look.radius = 28.0;
+                })),
+            );
             l.section(tr("Glass"));
             l.pick(tr("Theme"), "", picks!(cfg.look.theme, look.theme; tr("Dark") => Theme::Dark, tr("Light") => Theme::Light, tr("Like Windows") => Theme::Auto));
             l.pick(
@@ -255,11 +270,7 @@ fn rows(l: &mut List, p: Page) {
                 l.ui.slider(r, (cfg.look.tint - 0.3) / 0.65, None, tr("Tint"), Slide::Tint);
             }
             accent(l);
-            l.pick(
-                "Corner radius",
-                "Override glass roundness across panels",
-                picks!(cfg.look.radius, look.radius; tr("Auto") => 0.0, "Sharp" => 8.0, "Soft" => 16.0, "Round" => 28.0),
-            );
+            l.pick("Corner radius", "Override glass roundness across panels", picks!(cfg.look.radius, look.radius; tr("Auto") => 0.0, "Sharp" => 8.0, "Soft" => 16.0, "Round" => 28.0));
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
             l.section(tr("Motion"));
             l.pick(tr("Character"), "", picks!(cfg.look.style, look.style; tr("Springy") => MotionStyle::Springy, tr("Calm") => MotionStyle::Calm));

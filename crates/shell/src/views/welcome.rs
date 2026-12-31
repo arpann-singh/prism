@@ -79,7 +79,11 @@ pub fn draw(ui: &mut Ui, step: u8) {
             let set_g = |g: Glass| Act::Set(Rc::new(move |c| c.look.glass = g));
             ui.segments(
                 a.cut_top(38.0),
-                &[(tr("Live").into(), gl == Glass::Live, set_g(Glass::Live)), (tr("Wallpaper").into(), gl == Glass::Wallpaper, set_g(Glass::Wallpaper)), (tr("Solid").into(), gl == Glass::Solid, set_g(Glass::Solid))],
+                &[
+                    (tr("Live").into(), gl == Glass::Live, set_g(Glass::Live)),
+                    (tr("Wallpaper").into(), gl == Glass::Wallpaper, set_g(Glass::Wallpaper)),
+                    (tr("Solid").into(), gl == Glass::Solid, set_g(Glass::Solid)),
+                ],
             );
             a.cut_top(10.0);
             ui.text(tr("Place on the screen"), a.cut_top(24.0), 12.5, 600, c.dim);
@@ -102,23 +106,33 @@ pub fn draw(ui: &mut Ui, step: u8) {
                 }))
             };
             let items: [(&str, &str, bool, Act); 4] = [
-                ("CPU, Memory & GPU", "Live processor, RAM, and VRAM monitors", ord.contains(&Island::Cpu) || ord.contains(&Island::Gpu), Act::Set(Rc::new(|c| {
-                    if c.bar.order.contains(&Island::Gpu) {
-                        c.bar.order.retain(|x| !matches!(x, Island::Gpu));
-                    } else {
-                        c.bar.order.insert(0, Island::Gpu);
-                    }
-                }))),
+                (
+                    "CPU, Memory & GPU",
+                    "Live processor, RAM, and VRAM monitors",
+                    ord.contains(&Island::Cpu) || ord.contains(&Island::Gpu),
+                    Act::Set(Rc::new(|c| {
+                        if c.bar.order.contains(&Island::Gpu) {
+                            c.bar.order.retain(|x| !matches!(x, Island::Gpu));
+                        } else {
+                            c.bar.order.insert(0, Island::Gpu);
+                        }
+                    })),
+                ),
                 ("Dev Port Watcher", "See active localhost dev servers at a glance", ord.contains(&Island::Ports), toggle_island(Island::Ports)),
-                ("Edge-docked Apps (Right)", "Separate Apps dock on the Right edge with hover swap", st.cfg.bar.apps_dock == AppsDock::Right, Act::Set(Rc::new(|c| {
-                    if c.bar.apps_dock == AppsDock::Right {
-                        c.bar.apps_dock = AppsDock::Inline;
-                        c.bar.dock_hover_swap = false;
-                    } else {
-                        c.bar.apps_dock = AppsDock::Right;
-                        c.bar.dock_hover_swap = true;
-                    }
-                }))),
+                (
+                    "Edge-docked Apps (Right)",
+                    "Separate Apps dock on the Right edge with hover swap",
+                    st.cfg.bar.apps_dock == AppsDock::Right,
+                    Act::Set(Rc::new(|c| {
+                        if c.bar.apps_dock == AppsDock::Right {
+                            c.bar.apps_dock = AppsDock::Inline;
+                            c.bar.dock_hover_swap = false;
+                        } else {
+                            c.bar.apps_dock = AppsDock::Right;
+                            c.bar.dock_hover_swap = true;
+                        }
+                    })),
+                ),
                 ("Compact bar", "Tighter bar height for extra screen space", st.cfg.bar.compact, Act::Set(Rc::new(|c| c.bar.compact ^= true))),
             ];
             for (t, s, on, act) in items {
@@ -144,10 +158,15 @@ pub fn draw(ui: &mut Ui, step: u8) {
                     Act::Set(Rc::new(move |c| (c.general.win_key, c.general.alt_tab) = (on, on)))
                 }),
                 (tr("Start with Windows"), tr("Be there right after signing in"), st.autostart, Act::Autostart(!st.autostart)),
-                ("Start in High Priority", "Run Prism with HIGH_PRIORITY_CLASS for instant animations", g.high_priority, Act::Set(Rc::new(|c| {
-                    c.general.high_priority ^= true;
-                    smooth_platform::util::set_high_priority(c.general.high_priority);
-                }))),
+                (
+                    "Start in High Priority",
+                    "Run Prism with HIGH_PRIORITY_CLASS for instant animations",
+                    g.high_priority,
+                    Act::Set(Rc::new(|c| {
+                        c.general.high_priority ^= true;
+                        smooth_platform::util::set_high_priority(c.general.high_priority);
+                    })),
+                ),
             ];
             for (t, s, on, act) in rows {
                 let r = a.cut_top(58.0).inset(0.0, 3.0);
