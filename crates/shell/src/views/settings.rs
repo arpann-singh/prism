@@ -215,6 +215,10 @@ fn rows(l: &mut List, p: Page) {
             l.toggle(tr("Week starts on Monday"), "", cfg.general.week_starts_monday, |c| c.general.week_starts_monday ^= true);
             l.section("Windows");
             l.switch(tr("Start with Windows"), "", st.autostart, Act::Autostart(!st.autostart));
+            l.toggle("Start in High Priority", "Run Prism with HIGH_PRIORITY_CLASS for instant animations", cfg.general.high_priority, |c| {
+                c.general.high_priority ^= true;
+                smooth_platform::util::set_high_priority(c.general.high_priority);
+            });
             l.toggle(tr("Replace the taskbar"), tr("The Windows taskbar hides while this runs"), cfg.general.replace_taskbar, |c| c.general.replace_taskbar ^= true);
             l.toggle(tr("Step aside for games"), tr("Hides the bar in full-screen games. Win and Alt+Tab follow your shortcut settings"), cfg.games.step_aside, |c| c.games.step_aside ^= true);
         }

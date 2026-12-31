@@ -228,11 +228,17 @@ pub fn monitors() -> Vec<Monitor> {
     v
 }
 pub fn cursor() -> (i32, i32) {
-    let mut p = POINT::default();
     unsafe {
+        let mut p = POINT::default();
         let _ = GetCursorPos(&mut p);
+        (p.x, p.y)
     }
-    (p.x, p.y)
+}
+pub fn set_high_priority(on: bool) {
+    use windows::Win32::System::Threading::{GetCurrentProcess, SetPriorityClass, HIGH_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS};
+    unsafe {
+        let _ = SetPriorityClass(GetCurrentProcess(), if on { HIGH_PRIORITY_CLASS } else { NORMAL_PRIORITY_CLASS });
+    }
 }
 /// Whether a key was pressed since this was last asked, whoever has the keyboard.
 pub fn pressed(k: VIRTUAL_KEY) -> bool {

@@ -350,6 +350,9 @@ impl App {
         a.refresh_apps();
         a.wallpaper();
         a.power();
+        if a.st.cfg.general.high_priority {
+            util::set_high_priority(true);
+        }
         if !a.st.cfg.alerts.discord_client_id.trim().is_empty() {
             jobs::discord_rpc(&a.link, a.st.cfg.alerts.discord_client_id.clone());
         }

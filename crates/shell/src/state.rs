@@ -248,6 +248,8 @@ pub enum Act {
     Workspace(usize),
     BackupConfig,
     Capture(u8),
+    AgreeSetup,
+    InstallAndStart,
     Quit,
     RestartExplorer,
 }
@@ -462,6 +464,7 @@ pub struct State {
     pub agy_active: Option<String>,
     pub discord_rpc: Option<String>,
     pub dock_active: bool,
+    pub setup_agreed: bool,
 }
 
 impl State {
@@ -550,6 +553,7 @@ impl State {
             agy_active: None,
             discord_rpc: None,
             dock_active: false,
+            setup_agreed: false,
         }
     }
     pub fn today(&self) -> Date {

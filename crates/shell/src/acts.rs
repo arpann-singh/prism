@@ -499,6 +499,14 @@ impl App {
                     let _ = apps::launch("ms-screenclip:", false);
                 }
             }
+            Act::AgreeSetup => {
+                self.st.setup_agreed ^= true;
+                self.dirty |= topic::VIEW;
+            }
+            Act::InstallAndStart => {
+                let _ = crate::install::install();
+                self.close(false);
+            }
             Act::Quit => self.quit(),
             Act::RestartExplorer => util::thread("explorer", || {
                 let mut pids: Vec<u32> = taskbar::explorer_bars().into_iter().map(wins::pid).collect();
