@@ -13,9 +13,9 @@ Prism replaces the Windows 11 Taskbar, Start menu, `Alt+Tab` window switcher, `W
 
 ## Visual Tour
 
-| Custom 4-Step Animated Setup Wizard | Home Panel & Greeting Glance |
+| Custom 5-Step Animated Setup Wizard | Home Panel & Greeting Glance |
 |---|---|
-| ![4-step animated setup wizard with live mini-bar preview](docs/images/prism-setup-wizard.png) | ![Home panel with greeting glance, music, timer, stash, to-dos and calendar](docs/images/prism-home-panel.png) |
+| ![5-step animated setup wizard with license agreement and mini-bar preview](docs/images/prism-setup-wizard.png) | ![Home panel with greeting glance, music, timer, stash, to-dos, scratchpad and calendar](docs/images/prism-home-panel.png) |
 
 | Bar & Applications Dock Settings | Discord & Antigravity Alert Settings |
 |---|---|
@@ -34,19 +34,28 @@ Prism replaces the Windows 11 Taskbar, Start menu, `Alt+Tab` window switcher, `W
   - **Inline:** Classic single-row bar.
   - **Above bar:** Dual-layer bottom bar—Widgets + Pill on the base row, full-width Applications dock floating above it.
   - **Top / Left / Right:** Place the Applications dock centered on the Top, Left (vertical), or Right (vertical) screen edge.
-- **Swap Dock & Widgets on Hover:** When enabled, hovering the Applications dock edge pops out **only** the Applications dock (with springy edge animation), while hovering the Widgets bar shows **only** the Widgets + Pill bar. Pressing the `Win` key automatically reveals the Applications dock and centers Start right beside it.
-- **Full-View Pinned Apps Controls:**
-  - **Protect pinned apps:** Reserves space for pinned apps before optional widgets crowd them out.
-  - **Two-row pinned apps:** Stacks pinned apps in 2 compact rows inside the bar height, doubling visible apps.
-  - **Horizontal mouse-wheel scroll** over the Applications island + a **5-column Applications launcher widget** showing all pinned and running apps with window counts.
+- **Swap Dock & Widgets on Hover & Auto-Hide Delay:** When enabled, hovering the Applications dock edge pops out **only** the Applications dock (with springy edge animation and configurable **Instant / 400 ms / 800 ms** auto-hide delay), while touching the bottom/top edge shows **only** the Widgets + Pill bar. Pressing `Win` automatically reveals the Applications dock and anchors Start beside it.
+- **Vertical & Horizontal Dock Magnification:** Smooth pointer magnification wave across both horizontal bars and Left/Right vertical Applications docks.
+- **Pinned App Folders & Per-Monitor Compact Mode:** Group pinned apps into expandable **App Folders** (`Settings → Bar → App Folders`), toggle **Compact on this display** per monitor, **Protect pinned apps**, enable **Two-row pinned apps**, or scroll horizontally over the Applications island.
+- **Hot Corners & Bar Scroll Gestures:** Top-left (`Alt+Tab`), Top-right (`Home`), Bottom-right (`Show Desktop`), plus scroll on Status/Pill for **Volume**, `Shift+Scroll` for **Screen Brightness**, and `Ctrl+Scroll` to **Switch Virtual Desktops**.
 
 ### 2. The Center Pill & Home Panel
 - **Greeting Glance (`Settings → Home panel`):** Shows your greeting alongside pending to-do count, unread alerts, and completed Pomodoro focus cycles.
-- **Media & Sound Wave:** Live album art, playback controls, and audio spectrum visualizer in the pill.
-- **Timer & Pomodoro Focus:** Built-in countdown presets, natural-language timer (`timer 10`), and focus cycle tracking.
-- **Stash, To-Dos, Notifications & Calendar:** Drag-and-drop file/text stash, persistent to-do list, Windows notification center, and `.ics` calendar with natural-language quick add (e.g. `"Dentist at 3 pm tomorrow"`).
+- **Media & Sound Wave:** Live album art, playback controls, audio spectrum visualizer, and middle-click/scroll audio output switching in the pill.
+- **Timer, Pomodoro Focus & Quiet Mode:** Built-in countdown presets, natural-language timer (`timer 10`), focus cycle tracking, optional **Focus mode quiet**, and **UI chimes**.
+- **Stash, To-Dos, Sticky Scratchpad, Notifications & Calendar:** Drag-and-drop file/text stash, persistent to-do list, auto-saved **Quick Sticky Scratchpad** (`scratchpad.txt`), Windows notification center, and `.ics` calendar with natural-language quick add (e.g. `"Dentist at 3 pm tomorrow"`).
 
-### 3. System & Developer Islands
+### 3. PrintScreen (`PrtSc`) & Screenshot Suite
+Press `PrtSc` to open Prism's glass **Screenshot Menu** (`Shift+PrtSc` repeats your last capture; `Alt+PrtSc` captures the active window):
+- **Capture Modes:**
+  - **Prism Region:** Native borderless freeze-frame selector with live `W×H` dimensions, `8x` pixel zoom loupe, and `#RRGGBB` hex readout under the cursor.
+  - **Full Screen**, **Window**, **All Displays** (panoramic multi-monitor stitch), **3s Snip**, **Scroll** (`PageDown` multi-frame vertical stitch), and **GIF Clip (3s)** (animated GIF89a saved to `Pictures\Prism Captures\`).
+- **Capture Preview (`What::Shot`) Tools:**
+  - **Live Text & Search:** Clickable offline OCR (`Windows.Media.Ocr`) word boxes, instant search highlighting, 1-click word copy, and clickable detected URLs.
+  - **Smart Actions:** **Auto-blur secrets** (emails, API keys, IPv4 addresses), **Extract Palette** (top 5 `#RRGGBB` swatches), **Share-ready Card** (accent gradient frame), **Pin to Screen** (draggable always-on-top floating window), **Before/After Compare**, **Translate (OCR)**, **Copy Markdown**, **Copy Base64 URI**, and **Copy for Discord**.
+  - **Auto-Save, Watermark & Cleanup:** Auto-saves to `Pictures\Prism Captures\` with metadata stripped, optional subtle Prism badge (`Settings → Alerts → Screenshot watermark`), and 30-day automatic cleanup.
+
+### 4. System, Developer & Hardware Islands
 Enable and reorder any island under **Settings → Bar → Islands** (or drag islands directly on the bar):
 
 | Island | What it shows & does |
@@ -56,23 +65,24 @@ Enable and reorder any island under **Settings → Bar → Islands** (or drag is
 | **Memory** | RAM utilization ring, used/total bytes, and top memory processes |
 | **Disks** | Free space or live disk activity % per drive |
 | **Network** | Live download/upload throughput (`↓` / `↑`) |
-| **Dev Ports** | Lists active local TCP listening ports (`>= 1024`) with process names and 1-click `http://localhost:<port>` launch |
+| **Dev Ports & Containers** | Active local TCP listening ports (`>= 1024`) with 1-click `localhost` launch, plus running **WSL distros** and **Docker containers** |
+| **Git** | Live Git branch and uncommitted dirty file count for your configured repository |
 | **Virtual Desktops** | Quick previous/next virtual desktop switcher buttons |
-| **Custom Command** | Runs `bar.custom_cmd` from `config.toml` and displays its live output on the bar |
-| **AI Limits** | Ring gauges & reset countdowns for Antigravity, T3 Code, Claude Code, Codex, and custom JSON/HTTPS feeds |
+| **Custom Command** | In-app command & label editor (`Settings → Bar`), live output on the bar, and **Run & Notify** build completion toast |
+| **AI Limits** | Ring gauges & reset countdowns for Antigravity, T3 Code, Claude Code, Codex, and custom feeds + **Recent Antigravity Artifacts** quick-viewer |
+| **Discord** | Standalone Discord island with live voice-activity waveform and unread badge |
 | **GitHub** | Public GitHub contribution count and 7-day activity squares |
 | **Screen Time** | Daily app usage breakdown |
 | **Wallpaper** | Quick wallpaper switcher |
+| **Privacy Guard & Bluetooth** | Amber Status/Pill alert when mic or camera is active (with 1-click End Task), plus Bluetooth device battery `%` in Quick Settings (`Win+A`) |
 
-### 4. Discord Integrations (`Settings → Alerts → Discord`)
-- **Discord Voice Pill & Live Call Video Widget:** Automatically detects when Discord uses your microphone, displays a **Discord Voice** pill with inline **Mute**, **Deafen**, and **Video** buttons, and opens a floating **Discord Call** mini-screen with a live DWM video preview of your Discord window.
-- **Direct Discord Local IPC (`discord-ipc-0`):** Enter your Discord Developer Application **Client ID** in **Settings → Alerts → Discord** to connect directly to your running Discord client over Windows named pipes.
-- **Configurable Discord Keybinds:** Customize **Mute** (`Ctrl+Shift+M`), **Deafen** (`Ctrl+Shift+D`), and **Video** (`Ctrl+Shift+V`) shortcuts.
-- **Chat Alert Filter & Unread Badge:** Filter Discord notifications in the pill (`All`, `DMs & mentions`, or `Quiet`) and highlight Discord's bar icon when unread alerts arrive.
-- **Screenshot Helper & Webhook Quick-Send:** 1-click **"Copy for Discord"** on screenshot previews, plus optional `feeds.discord_webhook` support to send copied snippets straight from the Stash.
+### 5. Discord Integrations (`Settings → Alerts → Discord`)
+- **Standalone Discord Island & Call Widget:** Separate **Discord** bar island with live voice-activity bars, plus a floating **Discord Call** mini-screen with a live DWM video preview of your Discord window.
+- **Voice & Audio Controls:** Inline **Mute**, **Deafen**, and **Video** buttons (`Ctrl+Shift+M/D/V`), plus an embedded **Per-App Discord Volume Slider**.
+- **Direct Discord Local IPC (`discord-ipc-0`) & Webhook Quick Message:** Connect directly via your Discord Developer **Client ID**, filter chat alerts (`All`, `DMs & mentions`, `Quiet`), and send quick messages straight from **Discord Call** using `feeds.discord_webhook`.
 
-### 5. Antigravity Integrations (`Settings → Alerts` & `Settings → AI limits`)
-- **Antigravity Agent Pill:** Monitors `%USERPROFILE%\.gemini\antigravity\brain` and displays `Antigravity: Active` in the center pill while an agent is working.
+### 6. Antigravity Integrations (`Settings → Alerts` & `Settings → AI limits`)
+- **Antigravity Agent Pill & Artifact Quick-Viewer:** Monitors `%USERPROFILE%\.gemini\antigravity\brain`, shows `Antigravity: Active` in the pill while an agent works, and surfaces recent `.md` / `.png` / `.jpg` artifacts in **AI limits** for 1-click open.
 - **Start Search Launcher (`agy`):** Type `agy` (or `agy <filter>`) in Start search to browse and open recent Antigravity conversation workspaces.
 - **Antigravity Model Limits:** Reads `%USERPROFILE%\.gemini\antigravity\limits.json` into the **AI limits** island:
   ```json
@@ -84,11 +94,12 @@ Enable and reorder any island under **Settings → Bar → Islands** (or drag is
   }
   ```
 
-### 6. Start, Search, Conversions & Window Management
+### 7. Start, Search, Gaming, Backup & System Tools
 - **Math, Unit & Developer Conversions:** Type calculations (`2*(3+4)`, `15% of 80`), unit conversions (`100 km to mi`, `72f to c`, `10 kg in lb`, `4 gb to mb`), or hex/decimal (`0xff`, `255 to hex`) directly in Start.
-- **Custom Search Bangs:** Use built-in bangs (`yt`, `gh`, `wiki`, `maps`) or define your own in `config.toml` under `[search.bangs]`.
-- **`Alt+Tab` Window Switcher & Quick Snap:** Live window previews with type-to-filter, number shortcuts, `Delete` to close, and 1-click **Snap Left / Maximize / Snap Right** buttons on the selected window.
-- **Appearance Controls (`Settings → Look`):** Dark/Light/Auto themes, Live/Wallpaper/Solid glass, Tint slider, **Corner radius** override (`Auto`, `Sharp`, `Soft`, `Round`), **Compact bar** mode, and Springy/Calm motion styles.
+- **Custom Search Bangs & Workspace Profiles:** Built-in bangs (`yt`, `gh`, `wiki`, `maps`) + 1-click workspace profile layouts from Start.
+- **`Alt+Tab` Window Switcher, PiP & Quick Snap:** Live window previews with type-to-filter, number shortcuts, `Delete` to close, **Always-on-Top PiP** pin, and 1-click **Snap Left / Maximize / Snap Right** buttons.
+- **Gaming & Power:** **Step aside for games** + **Auto power plan for games** (switches to High Performance while a game runs and restores Balanced on exit).
+- **Theme Presets, Startup Manager, Backup & Diagnostics:** 1-click theme presets (`OLED Dark`, `Frosted Glass`, `Minimalist`, `Vibrant`), **Startup Apps Manager** (`Settings → General`), **High Priority** startup toggle, **Config Backup & Restore**, and **Live Diagnostics / Crash Viewer** (`Settings → About`).
 
 ---
 
@@ -103,7 +114,9 @@ Enable and reorder any island under **Settings → Bar → Islands** (or drag is
 | `Win+V` | Clipboard history (text, links, colors, files, images) |
 | `Win+Ctrl+V` | Per-app volume mixer & audio output switcher |
 | `Win+B` | Focus notification-area tray icons in Quick settings |
-| `Alt+Tab` | Live window switcher with filter & quick-snap buttons |
+| `Win+T` | Cycle keyboard focus through Start, Quick Settings, and Home |
+| `PrtSc` | Toggle Prism Screenshot Menu (`Shift+PrtSc` repeats, `Alt+PrtSc` grabs window) |
+| `Alt+Tab` | Live window switcher with filter, PiP pin & quick-snap buttons |
 
 *(Each shortcut can be handed back to Windows individually in **Settings → Keys**.)*
 
